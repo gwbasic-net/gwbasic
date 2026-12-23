@@ -16,7 +16,22 @@ from a real GW-BASIC 3.23 exists yet, so items marked **open** may change when o
 | 7 | SQR, EXP, LOG, trig and `^` follow the assembly's algorithms and coefficients. The oracle differs in the last bits; for SQR exact arithmetic favors the port in every difference seen | `$SQR` and others | differs | assembly |
 | 8 | A constant forced with `!` is made single before its exponent is applied | `$FINS` | differs by 1 ulp | assembly |
 
+## Tokenizer and LIST (GWMAIN.ASM, GWLIST.ASM, IBMRES.ASM)
+
+| # | Behavior | Reference | Oracle | Status |
+|---|---|---|---|---|
+| 9 | `GO SUB x` and `GO  TO x` lose the character after the word, so `GO SUB100` becomes `GOSUB 0` | `GPUTRS` enters `NOTFN2` with the pointer already past the word | keeps it | **open**, harmful if 3.23 does not do it |
+| 10 | A number after `$ % ! #`, a string or `:` is stored as a constant | `NOTRS1`, `COLIS` reset `DONUM` to 0 | stored as plain digits. Same listing, different bytes in a SAVE | **open** |
+| 11 | LIST puts a space between `!` or `#` ending a constant and the next word: `100000! THEN` | `NUMLIN` leaves `TEMPA` at 1 | no space | **open** |
+| 12 | Blanks inside a number are skipped: `A=1 2` is `A=12`, integer | `FIN` reads through CHRGET | 12, single | **open** |
+| 13 | `?` ends line number mode, like PRINT | `NOTFN2` | mode stays on | **open** |
+| 14 | `& H1F` is hex | `NTSNGT` uses CHRGTR | octal 0, then text | **open** |
+| 15 | TIMER, ERDEV, CHDIR, MKDIR, RMDIR, SHELL, ENVIRON, VIEW, WINDOW, PMAP and PALETTE have slots in `STMDSX` but no spelling in the 1983 tables. PCOPY, LOCK, UNLOCK and EXTERR are not in the source at all | `RESLSX` | present | added, token values confirmed by the oracle |
+
 ## How it was checked
+
+- `tools/oracle/compare_crunch.py`: about 12,000 lines. Every difference is listed above or is
+  in a line that is not valid BASIC. Lines both sides agree on are in `tests/tokenizer/`.
 
 - `tools/oracle/compare_mbf.py`: random operands, PC-BASIC against the port, with exact
   rational arithmetic as referee. Every `s/`, `d*`, `d/` and SQR difference favored the port.
