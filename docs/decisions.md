@@ -47,7 +47,7 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 10 | `DATE$=` refuses days a month does not have, as DOS does. DOSBox accepts them, so this is not checked against 3.23 | DOS function 2Bh |
 | 16 | A DOS name matches a host file in any case, by its full name or cut to 8.3 characters. New files get the 8.3 name in upper case. `C:\` is the directory gwbasic was started in; drive letters are ignored | DOS |
 | 17 | FILES is sorted, and leaves out names that start with a dot | order of the DOS directory |
-| 18 | ASCII programs may have lines that end with LF alone, as Mac editors write them | `INCHR` expects CR |
+| 18 | ASCII programs may have lines that end with LF alone, as Mac editors write them, if there is no CR in the whole file. With a CR anywhere, a LF is part of its line, as in 3.23 | `INCHR` expects CR |
 | 19 | A POKE that destroys BASIC's own pointers can end gwbasic. The original hangs | |
 | 20 | Music runs at 3.23's speed, 3% slower than the source says: 1.5 ticks per 2.5 ms unit, rounded down, 32 ticks to a DOS clock tick. Measured with TIMER. In DOSBox the recorded sound is another 0.5% slower, taken to be the emulator's | `PLYNU3`, comment at `PPAUS2` |
 | 21 | PLAY has `<` and `>`, which stay within octaves 0 to 6. From 3.23, not in the source | `PLYTAB` |
@@ -71,6 +71,7 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 38 | A port does not lose bytes when more than 255 wait. LOC stays at 255 then, and "Communication Buffer Overflow" never comes, nor "Device I/O Error" for a wrong parity | `CKCMER` |
 | 39 | A second OPEN of the same port is "File already open", as in the source. 3.23 hung in DOSBox | `ERFAO1` |
 | 40 | BASIC finds the bytes from a port in bursts, not one by one. So ON COM counts them and has one GOSUB for each, as 3.23 does on a slow line, until all are read | `POLCOM` |
+| 41 | Programs from the PCjr can have the tokens of NOISE and TERM. LIST shows these names; 3.23 has none for them and shows bytes from its memory | `RESLSX` |
 
 ## Events
 
@@ -170,3 +171,5 @@ SCREEN 7, 8 and 9 came with the EGA, after the source. Measured on 3.23:
 - All 105 games of "BASIC Computer Games" and their variants were played with 25 random answers each. 101 show the same. Of the others,
   `poetry` never ends, two stop with the same Syntax error, and `rocket` has an empty line less in the test's plain
   console, not on the full screen. 47 of them are in `tests/games`.
+- 1,959 different programs from public collections, most of them not in this repo because of their licenses, were loaded and saved
+  in both. 1,949 give the same files, byte for byte. The others are 3 with LF alone (18) and 7 with NOISE (41).

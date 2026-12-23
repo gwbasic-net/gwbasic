@@ -30,6 +30,6 @@ Those of SCREEN 9 (crates/gw-core/src/font14.rs) are made from Terminus Font 4.4
 Copyright (c) 2019 Dimitar Toshkov Zhekov, and are under the SIL Open Font License 1.1, see
 licenses/OFL-1.1.txt.
 
-The programs in tests/games are from "BASIC Computer Games", edited by David H. Ahl, as published at
+The programs in tests/games, and those in tests/listing without x- in their name, are from "BASIC Computer Games", edited by David H. Ahl, as published at
 https://github.com/coding-horror/basic-computer-games and released into the public domain there
 (The Unlicense). They are used for tests only.

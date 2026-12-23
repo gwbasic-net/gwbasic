@@ -132,4 +132,7 @@ same input; `tools/oracle/record.sh`, `screens.py`, `programs.py` and `serial.py
 
 `tests/games` has 47 of the "BASIC Computer Games", played with random answers in both.
 
+Every program in `tests` is also loaded, listed and saved, and has to give the files 3.23 wrote (`tests/listing/3.23.tsv`, from
+`tools/oracle/listing.py`).
+
 See `docs/decisions.md` for where the port, the source and 3.23 disagree.

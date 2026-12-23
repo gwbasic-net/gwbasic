@@ -28,6 +28,12 @@ pub fn token_len(b: u8) -> usize {
 }
 
 fn spelling(tok: Tok) -> Option<Vec<u8>> {
+    // The PCjr's own. 3.23 shows what happens to be in memory for these.
+    match tok {
+        Tok::X(0xA4) => return Some(b"NOISE".to_vec()),
+        Tok::X(0xA6) => return Some(b"TERM".to_vec()),
+        _ => {}
+    }
     if let Tok::S(b) = tok {
         if let Some((c, _)) = t::SPCTAB.iter().find(|(_, v)| *v == b) {
             return Some(vec![*c]);

@@ -1016,7 +1016,12 @@ impl Interp {
         for a in self.mem.lines() {
             let n = self.mem.line_number(a);
             if (first..=last).contains(&n) {
-                data.extend(self.listing(n).unwrap_or_default());
+                for c in self.listing(n).unwrap_or_default() {
+                    data.push(c);
+                    if c == 10 {
+                        data.push(13);
+                    }
+                }
                 data.extend(b"\r\n");
             }
         }
@@ -1091,18 +1096,28 @@ impl Interp {
         }
     }
 
-    /// Enter the numbered lines of an ASCII file. Lines may end with LF alone.
+    /// Enter the numbered lines of an ASCII file. A LF inside a line belongs to it, and then a CR
+    /// behind it does not count. But when there is no CR at all, LF ends the lines.
     fn merge_text(&mut self, data: &[u8]) -> Result<(), BasicError> {
         let text = data.split(|&c| c == EOT).next().unwrap_or_default();
-        let mut rest = text;
-        while !rest.is_empty() {
-            let end = rest
-                .iter()
-                .position(|c| matches!(c, 10 | 13))
-                .unwrap_or(rest.len());
-            let line = &rest[..end];
-            rest = rest.get(end + 1..).unwrap_or_default();
-            let start = line.iter().position(|c| !matches!(c, b' ' | 9));
+        let mut lines = vec![Vec::new()];
+        let only_lf = !text.contains(&13);
+        let mut before = 0;
+        for &c in text {
+            match (before, c) {
+                (_, 10) if only_lf => lines.push(Vec::new()),
+                (13, 10) | (10, 13) => {
+                    // The pair is done: what comes next starts anew.
+                    before = 0;
+                    continue;
+                }
+                (_, 13) => lines.push(Vec::new()),
+                _ => lines.last_mut().expect("never empty").push(c),
+            }
+            before = c;
+        }
+        for line in &lines {
+            let start = line.iter().position(|c| !matches!(c, b' ' | 9 | 10));
             let Some(line) = start.map(|i| &line[i..]) else {
                 continue;
             };

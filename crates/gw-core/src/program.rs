@@ -187,7 +187,11 @@ impl Memory {
         while a + 4 < end && self.word(a as u16) != 0 {
             let mut p = a + 4;
             while p < end && self.bytes[p] != 0 {
-                p += token_len(self.bytes[p]);
+                // A prefix such as FDh can be the last character of a comment.
+                p += match self.bytes[p] {
+                    0x80.. => 1,
+                    c => token_len(c),
+                };
             }
             let next = p.min(end) + 1;
             self.set_word(a as u16, next as u16);

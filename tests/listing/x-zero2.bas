@@ -1,0 +1,2 @@
+0PRINT 1
+1PRINT 2

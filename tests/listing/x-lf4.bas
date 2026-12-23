@@ -1,0 +1,12 @@
+10 A=1:
+B=2
+20 A
+=1
+30 PRINT
+
+A
+40 PRINT A
+
+50 PRINT B
+60 DATA a
+b

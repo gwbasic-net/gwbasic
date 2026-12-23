@@ -1,0 +1,7 @@
+
+10 PRINT 1
+
+20 PRINT 2
+
+
+30 PRINT

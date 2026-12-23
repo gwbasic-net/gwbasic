@@ -605,7 +605,7 @@ impl Interp {
             let mut at = 0;
             if (a + 4..next).contains(&p) {
                 let before = &self.mem.line_text(a)[..usize::from(p - a - 4)];
-                at = format!("{n} ").len() + list(before).len();
+                at = self.list_number(n, a).len() + list(before).len();
             }
             Some((text, at))
         });
@@ -637,9 +637,19 @@ impl Interp {
         let Find::Found(a, _) = self.mem.find(n) else {
             return None;
         };
-        let mut l = format!("{n} ").into_bytes();
+        let mut l = self.list_number(n, a);
         l.extend(list(self.mem.line_text(a)));
         Some(l)
+    }
+
+    /// The number of the line at `a` and a blank, unless the line has its own.
+    fn list_number(&self, n: u16, a: u16) -> Vec<u8> {
+        let own = match self.mem.line_text(a).first() {
+            Some(9) => true,
+            Some(b' ') => n == 0,
+            _ => false,
+        };
+        format!("{n}{}", if own { "" } else { " " }).into_bytes()
     }
 
     /// `star` if the line was there already.
@@ -698,10 +708,16 @@ impl Interp {
         if line.get(end).is_some_and(u8::is_ascii_digit) {
             return Err(BasicError::SYNTAX);
         }
-        // One blank belongs to the number.
-        let blanks = line[..end].iter().rev().take_while(|c| **c == b' ');
-        let gap = blanks.count();
-        self.store(n, &line[end - gap.saturating_sub(1)..])
+        let digits = line[..end].iter().rposition(u8::is_ascii_digit);
+        let mut text = &line[digits.map_or(0, |i| i + 1)..];
+        if text.iter().all(|c| matches!(c, b' ' | 9 | 10)) {
+            text = &[];
+        }
+        // One blank belongs to the number, but not with 0.
+        if n != 0 {
+            text = text.strip_prefix(b" ").unwrap_or(text);
+        }
+        self.store(n, text)
     }
 
     /// Act on a typed line: store a numbered one, run any other. False ends the session.
