@@ -1,0 +1,8 @@
+[package]
+name = "gwbasic-board"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gw-core = { path = "../crates/gw-core" }

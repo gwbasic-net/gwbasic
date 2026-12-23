@@ -1,0 +1,5 @@
+10 REM The average of ten readings of A0, once a second. 0 is A0 on ESP8266 and Uno.
+20 DEFINT I
+30 SUM=0: FOR I=1 TO 10: SUM=SUM+ANALOGREAD(0): DELAY 10: NEXT
+40 AVG=SUM/10: PRINT "A0:";AVG;TAB(16);STRING$(INT(AVG/25),"*")
+50 DELAY 900: GOTO 30

@@ -125,6 +125,10 @@ Speed (75 to 19200), parity (N, E, O, M, S), data and stop bits, and RS, CS, DS,
 GW-BASIC. As there, OPEN fails with "Device Timeout" when the other end does not raise CTS and DSR. For a cable with
 only three wires, add `,CS,DS`: `OPEN "COM1:9600,N,8,1,CS,DS" AS #1`.
 
+## Programs for ESP8266, ESP32 and Arduino
+
+`board/` has a tool that puts a GW-BASIC program on a board, where it runs without the computer. See [board/README.md](board/README.md).
+
 ## Tests
 
 `cargo test` needs nothing else. `tests/sessions`, `tests/files`, `tests/screens`, `tests/graphics`, `tests/events`, `tests/keys`, `tests/serial` and `tests/programs` hold what the real 3.23 showed and wrote for the
