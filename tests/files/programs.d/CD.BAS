@@ -1,0 +1,3 @@
+100 PRINT A;B$:PRINT FNA(1)
+110 S="ok":PRINT S
+

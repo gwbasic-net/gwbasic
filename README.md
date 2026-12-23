@@ -11,16 +11,20 @@ against the real GW-BASIC 3.23.
 
 ## Status
 
-Phase 1, the core interpreter, works: arithmetic, strings, arrays, control flow, DEF FN, error
-trapping, DATA, INPUT, PRINT USING, LIST, AUTO, RENUM and so on.
+Working: the core interpreter (phase 1) and files (phase 2): OPEN in all modes and both spellings,
+sequential and random files, FIELD, LSET, RSET, LOAD, SAVE (tokenized, `,A` and `,P`), MERGE, CHAIN,
+COMMON, FILES, KILL, NAME, MKDIR, CHDIR and RMDIR.
 
-Not there yet: files (LOAD and SAVE included; only ASCII programs named on the command line can be
-loaded), the full-screen editor, graphics, sound and events. These stop with "Advanced Feature".
-EDIT shows the line but cannot edit it.
+Not there yet: the full-screen editor, graphics, sound and events, BSAVE and BLOAD. These stop with
+"Advanced Feature". EDIT shows the line but cannot edit it. At most three files can be open and
+records are at most 128 bytes, as in GW-BASIC started without /F and /S.
+
+File names work as in DOS: any case, 8.3 characters, `\` between directories. `C:\` is the
+directory you start gwbasic in.
 
 ## Tests
 
-`cargo test` needs nothing else. `tests/sessions` holds what the real 3.23 showed for the same
-input; `tools/oracle/record.sh` records it again, given DOSBox and your own copy of GWBASIC.EXE.
+`cargo test` needs nothing else. `tests/sessions` and `tests/files` hold what the real 3.23 showed and wrote for the
+same input; `tools/oracle/record.sh` records it again, given DOSBox and your own copy of GWBASIC.EXE.
 
 See `docs/decisions.md` for where the port, the source and 3.23 disagree.

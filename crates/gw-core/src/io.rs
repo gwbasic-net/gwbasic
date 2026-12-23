@@ -50,3 +50,101 @@ pub trait Clock {
     /// DATE$ = and TIME$ =. The host keeps the difference, it does not set the system clock.
     fn set(&mut self, to: DateTime);
 }
+
+/// Why a file operation failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FsError {
+    NotFound,
+    /// A directory on the way does not exist.
+    NoPath,
+    /// Not permitted: a directory, a read-only file, an existing directory.
+    Access,
+    Exists,
+    Full,
+    BadName,
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    Read,
+    /// Create, or empty what is there.
+    Create,
+    /// Read and write, created if missing.
+    Update,
+}
+
+/// An open file, addressed by position.
+pub trait File {
+    fn size(&mut self) -> u64;
+    /// Returns how much was read; less than asked only at the end.
+    fn read(&mut self, at: u64, into: &mut [u8]) -> Result<usize, FsError>;
+    /// Writing behind the end fills the gap with zeros.
+    fn write(&mut self, at: u64, data: &[u8]) -> Result<(), FsError>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    /// Up to 8 characters, and up to 3 for the extension.
+    pub name: String,
+    pub ext: String,
+    pub dir: bool,
+}
+
+/// Files by DOS name: `\` between directories, any case.
+pub trait FileSystem {
+    fn open(&mut self, name: &str, access: Access) -> Result<Box<dyn File>, FsError>;
+    /// The same for all names of one file, to see if it is already open.
+    fn key(&self, name: &str) -> String;
+    /// Delete the files that match, `*` and `?` allowed. Returns their keys to `check`
+    /// first; false leaves everything alone.
+    fn matches(&self, name: &str) -> Result<Vec<String>, FsError>;
+    fn remove(&mut self, name: &str) -> Result<(), FsError>;
+    fn rename(&mut self, from: &str, to: &str) -> Result<(), FsError>;
+    fn make_dir(&mut self, name: &str) -> Result<(), FsError>;
+    fn remove_dir(&mut self, name: &str) -> Result<(), FsError>;
+    fn change_dir(&mut self, name: &str) -> Result<(), FsError>;
+    /// The current directory as FILES shows it.
+    fn current(&self) -> String;
+    fn list(&self, name: &str) -> Result<Vec<Entry>, FsError>;
+    fn free(&self) -> u64;
+}
+
+/// No files at all.
+pub struct NoFiles;
+
+impl FileSystem for NoFiles {
+    fn open(&mut self, _: &str, _: Access) -> Result<Box<dyn File>, FsError> {
+        Err(FsError::NotFound)
+    }
+    fn key(&self, name: &str) -> String {
+        name.into()
+    }
+    fn matches(&self, _: &str) -> Result<Vec<String>, FsError> {
+        Err(FsError::NotFound)
+    }
+    fn remove(&mut self, _: &str) -> Result<(), FsError> {
+        Err(FsError::NotFound)
+    }
+    fn rename(&mut self, _: &str, _: &str) -> Result<(), FsError> {
+        Err(FsError::NotFound)
+    }
+    fn make_dir(&mut self, _: &str) -> Result<(), FsError> {
+        Err(FsError::NoPath)
+    }
+    fn remove_dir(&mut self, _: &str) -> Result<(), FsError> {
+        Err(FsError::NoPath)
+    }
+    fn change_dir(&mut self, _: &str) -> Result<(), FsError> {
+        Err(FsError::NoPath)
+    }
+    fn current(&self) -> String {
+        "C:\\".into()
+    }
+    fn list(&self, _: &str) -> Result<Vec<Entry>, FsError> {
+        Err(FsError::NotFound)
+    }
+    fn free(&self) -> u64 {
+        0
+    }
+}

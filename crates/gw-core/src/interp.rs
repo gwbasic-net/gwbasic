@@ -4,7 +4,8 @@
 
 use crate::crunch::{crunch, linget};
 use crate::error::BasicError;
-use crate::io::{Clock, Console, Typed};
+use crate::files::Open;
+use crate::io::{Clock, Console, FileSystem, Typed};
 use crate::list::{list, token_len};
 use crate::mbf::{Ev, Event, MathError, Num, Rnd};
 use crate::program::{Find, Memory, TXTTAB};
@@ -110,10 +111,19 @@ pub struct Column {
     pub width: u8,
 }
 
+/// Where PRINT, LIST and WRITE go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Out {
+    Screen,
+    Printer,
+    File(u8),
+}
+
 pub struct Interp {
     pub mem: Memory,
     pub con: Box<dyn Console>,
     pub clock: Box<dyn Clock>,
+    pub fs: Box<dyn FileSystem>,
     /// Text pointer: address of the current character or token.
     pub(crate) tp: u16,
     pub(crate) curlin: u16,
@@ -148,8 +158,14 @@ pub struct Interp {
     pub(crate) rnd: Rnd,
     pub(crate) screen: Column,
     pub(crate) printer: Column,
-    /// Output of LPRINT and LLIST goes to `lpt`.
-    pub(crate) to_printer: bool,
+    pub(crate) output: Out,
+    pub(crate) files: Vec<Open>,
+    /// LOAD with ",R" and CHAIN leave files open.
+    pub(crate) keep_files: bool,
+    /// What went wrong while PRINT# was writing.
+    pub(crate) io_error: Option<BasicError>,
+    /// PROFLG: the program came from a protected file.
+    pub(crate) protected: bool,
     pub lpt: Vec<u8>,
     /// DEF SEG. None is BASIC's own segment.
     pub(crate) segment: Option<u16>,
@@ -158,12 +174,13 @@ pub struct Interp {
 }
 
 impl Interp {
-    pub fn new(con: Box<dyn Console>, clock: Box<dyn Clock>) -> Self {
+    pub fn new(con: Box<dyn Console>, clock: Box<dyn Clock>, fs: Box<dyn FileSystem>) -> Self {
         let col = Column { pos: 0, width: 80 };
         let mut i = Interp {
             mem: Memory::new(),
             con,
             clock,
+            fs,
             tp: 0,
             curlin: DIRECT,
             savtxt: 0,
@@ -190,7 +207,11 @@ impl Interp {
             rnd: Rnd(SEED),
             screen: col,
             printer: col,
-            to_printer: false,
+            output: Out::Screen,
+            files: Vec::new(),
+            keep_files: false,
+            io_error: None,
+            protected: false,
             lpt: Vec::new(),
             segment: None,
             edit: None,
@@ -317,7 +338,10 @@ impl Interp {
         self.datptr = TXTTAB - 1;
         self.frames.clear();
         self.fn_stack = 0;
-        self.to_printer = false;
+        if !self.keep_files {
+            self.close_all();
+        }
+        self.output = Out::Screen;
     }
 
     // ---- errors ----
@@ -349,7 +373,7 @@ impl Interp {
         }
         self.mem.reset_temps();
         self.fn_stack = 0;
-        self.to_printer = false;
+        self.output = Out::Screen;
         self.errflg = e.0;
         self.errtxt = self.savtxt;
         let direct = self.errlin == DIRECT;
@@ -366,7 +390,7 @@ impl Interp {
         self.crdonz();
         self.say(e.message());
         self.in_line(self.errlin);
-        if e == BasicError::SYNTAX && !direct {
+        if e == BasicError::SYNTAX && !direct && !self.protected {
             self.edit = Some(self.errlin);
         }
         false
@@ -404,7 +428,7 @@ impl Interp {
             self.oldtxt = self.savtxt;
         }
         self.mem.reset_temps();
-        self.to_printer = false;
+        self.output = Out::Screen;
         self.crdonz();
         if say {
             self.say("Break");
@@ -547,6 +571,22 @@ impl Interp {
         Ok(())
     }
 
+    /// A line that starts with its number.
+    pub(crate) fn numbered(&mut self, line: &[u8]) -> Result<(), BasicError> {
+        if self.protected {
+            return Err(BasicError::ILLEGAL_CALL);
+        }
+        let (n, end) = linget(line, 0);
+        let end = end.min(line.len());
+        if line.get(end).is_some_and(u8::is_ascii_digit) {
+            return Err(BasicError::SYNTAX);
+        }
+        // One blank belongs to the number.
+        let blanks = line[..end].iter().rev().take_while(|c| **c == b' ');
+        let gap = blanks.count();
+        self.store(n, &line[end - gap.saturating_sub(1)..])
+    }
+
     /// Act on a typed line: store a numbered one, run any other. False ends the session.
     pub fn enter(&mut self, line: &[u8]) -> bool {
         self.curlin = DIRECT;
@@ -560,20 +600,7 @@ impl Interp {
             return true;
         }
         if line[0].is_ascii_digit() {
-            let (n, end) = linget(line, 0);
-            let rest = &line[end.min(line.len())..];
-            let result = if rest.first().is_some_and(u8::is_ascii_digit) {
-                Err(BasicError::SYNTAX)
-            } else {
-                // One blank belongs to the number.
-                let gap = line[..end.min(line.len())]
-                    .iter()
-                    .rev()
-                    .take_while(|c| **c == b' ')
-                    .count();
-                let from = end.min(line.len()) - gap.saturating_sub(1);
-                self.store(n, &line[from..])
-            };
+            let result = self.numbered(line);
             return match result {
                 Ok(()) => true,
                 Err(e) => self.finish(Stop::Error(e)),
@@ -615,27 +642,6 @@ impl Interp {
             _ => self.ready(),
         }
         true
-    }
-
-    /// Load program text, one numbered line per line, as LOAD does with an ASCII file.
-    pub fn load_text(&mut self, text: &[u8]) -> Result<(), BasicError> {
-        self.mem.scratch();
-        self.clearc();
-        for line in text.split(|c| *c == b'\n') {
-            let line = line.strip_suffix(b"\r").unwrap_or(line);
-            let line = line.split(|c| *c == 26).next().unwrap_or_default();
-            if line.iter().all(|c| matches!(c, b' ' | 9)) {
-                continue;
-            }
-            if !line[0].is_ascii_digit() {
-                return Err(BasicError(66));
-            }
-            let (n, _) = linget(line, 0);
-            let digits = line.iter().take_while(|c| c.is_ascii_digit()).count();
-            let rest = &line[digits..];
-            self.store(n, rest.strip_prefix(b" ").unwrap_or(rest))?;
-        }
-        Ok(())
     }
 
     /// Run the program as RUN does. Returns false when it asked to leave with SYSTEM, and

@@ -28,6 +28,8 @@ impl BasicError {
     pub const MISSING_OPERAND: Self = Self(22);
     pub const LINE_BUFFER_OVERFLOW: Self = Self(23);
     pub const FOR_WITHOUT_NEXT: Self = Self(26);
+    pub const BAD_FILE_NUMBER: Self = Self(52);
+    pub const BAD_FILE_MODE: Self = Self(54);
     pub const WHILE_WITHOUT_WEND: Self = Self(29);
     pub const WEND_WITHOUT_WHILE: Self = Self(30);
 

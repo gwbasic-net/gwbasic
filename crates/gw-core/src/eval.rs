@@ -240,6 +240,15 @@ impl Interp {
         }
         let c = self.cur();
         match c {
+            // Digits stay as they are behind a word that is no keyword, as in "AS 1".
+            b'0'..=b'9' | b'.' => {
+                let mut ev = Ev::default();
+                let start = usize::from(self.tp);
+                let (n, end) = self.fin(&self.mem.bytes, start, false, &mut ev)?;
+                self.tp = self.blanks(end as u16);
+                self.soft(ev, false)?;
+                Ok(Val::N(n))
+            }
             b'A'..=b'Z' => self.variable(),
             t::OCTCON..=31 => self.constant(),
             t::PFX_FUN => self.function(),
@@ -604,7 +613,9 @@ impl Interp {
         let as_text = self.accept(b'$');
         self.expect(b'(')?;
         if self.cur() == b'#' {
-            return Err(LATER);
+            let a = self.file_block()?;
+            self.expect(b')')?;
+            return Ok(Val::N(Num::Int(a as i16)));
         }
         let (ty, addr) = self.ptrget_old()?;
         self.expect(b')')?;
@@ -701,6 +712,7 @@ impl Interp {
             0x9D => Num::Sng(self.number(v)?.to_s(e)),
             0x9E => Num::Dbl(self.number(v)?.to_d()),
             0x9F => self.number(v)?.fix(),
+            0xA3..=0xA5 => self.file_function(f, v)?,
             _ => return Err(LATER),
         };
         self.soft(ev, true)?;
@@ -908,8 +920,9 @@ impl Interp {
         if n == 0 {
             return Err(ILLEGAL);
         }
-        if self.cur() == b',' {
-            return Err(LATER);
+        if self.accept(b',') {
+            let s = self.input_s_file(n)?;
+            return self.text(&s);
         }
         self.expect(b')')?;
         let mut s = Vec::new();

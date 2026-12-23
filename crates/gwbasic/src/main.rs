@@ -1,8 +1,8 @@
 //! gwbasic: interactive, `gwbasic prog.bas` to run a program and stay, `gwbasic -r
 //! prog.bas` to run it and leave.
-use gw_core::error::BasicError;
 use gw_core::interp::Interp;
 use gw_core::io::{Clock, Console, DateTime, Typed};
+use gwbasic::hostfs::HostFs;
 use std::io::{BufRead, Read, Write};
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -100,18 +100,19 @@ impl Clock for System {
 }
 
 fn start(run_only: bool, file: Option<String>) -> ExitCode {
+    let here = std::env::current_dir().unwrap_or_else(|_| ".".into());
     let clock = System { shift: 0 };
-    let mut basic = Interp::new(Box::new(Stdio), Box::new(clock));
+    let mut basic = Interp::new(
+        Box::new(Stdio),
+        Box::new(clock),
+        Box::new(HostFs::new(here)),
+    );
     if let Some(file) = file {
         let loaded = std::fs::read(&file)
             .map_err(|e| e.to_string())
-            .and_then(|text| {
-                if matches!(text.first(), Some(0xFE | 0xFF)) {
-                    return Err("tokenized programs cannot be loaded yet".into());
-                }
-                basic
-                    .load_text(&text)
-                    .map_err(|e: BasicError| e.message().into())
+            .and_then(|data| {
+                let loaded = basic.load_program(&data);
+                loaded.map_err(|e| e.message().to_string())
             });
         if let Err(e) = loaded {
             eprintln!("gwbasic: {file}: {e}");

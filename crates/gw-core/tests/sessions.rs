@@ -1,6 +1,7 @@
 //! Sessions typed into the port, compared with what GW-BASIC 3.23 showed for the same
 //! keys. The .out files are recorded by tools/oracle/record.sh.
 mod common;
+use gw_core::io::NoFiles;
 use std::fs;
 use std::path::Path;
 
@@ -37,7 +38,7 @@ fn same_as_3_23() {
         };
         let (want, got) = (
             fold(&text("out"), false),
-            fold(&common::session(&text("in")), true),
+            fold(&common::session(&text("in"), Box::new(NoFiles)), true),
         );
         let n = want.len().max(got.len());
         if let Some(i) = (0..n).find(|&i| want.get(i) != got.get(i)) {

@@ -3,7 +3,7 @@
 
 use crate::error::BasicError;
 use crate::eval::{Val, Var, LATER};
-use crate::interp::{Auto, Frame, Interp, Stop, DIRECT, R};
+use crate::interp::{Auto, Frame, Interp, Out, Stop, DIRECT, R};
 use crate::io::{DateTime, Typed};
 use crate::mbf::{self, Ev, Num};
 use crate::program::{Find, TXTTAB};
@@ -70,19 +70,21 @@ impl Interp {
             t::CLEAR => self.clear(),
             t::LIST | t::LLIST => {
                 let (first, last) = self.line_range()?;
+                self.unprotected()?;
                 if self.accept(b',') {
-                    let v = self.formula()?;
-                    self.string(v)?;
-                    return Err(LATER);
+                    return self.list_to(first, last.unwrap_or(LAST));
                 }
-                self.to_printer = c == t::LLIST;
+                if c == t::LLIST {
+                    self.output = Out::Printer;
+                }
                 self.list_lines(first, last.unwrap_or(LAST));
-                self.to_printer = false;
+                self.output = Out::Screen;
                 Err(Stop::Ready)
             }
             t::NEW => {
                 if self.end() {
                     self.mem.scratch();
+                    self.protected = false;
                     self.trace = false;
                     self.clearc();
                     return Err(Stop::Ready);
@@ -113,6 +115,7 @@ impl Interp {
                 if !self.end() {
                     return Err(SYNTAX);
                 }
+                self.unprotected()?;
                 self.dot = n;
                 if !matches!(self.mem.find(n), Find::Found(..)) {
                     return Err(BasicError::UNDEFINED_LINE.into());
@@ -134,6 +137,7 @@ impl Interp {
                 if !self.end() {
                     return Err(SYNTAX);
                 }
+                self.unprotected()?;
                 self.mem.delete(first, last)?;
                 self.clearc();
                 Err(Stop::Ready)
@@ -147,7 +151,7 @@ impl Interp {
             t::LINE if self.cur() == t::INPUT => self.line_input(),
             t::WHILE => self.while_(),
             t::WEND => self.wend(),
-            t::WRITE => self.write_list(),
+            t::WRITE => self.write_statement(),
             t::OPTION => self.option(),
             t::RANDOMIZE => self.randomize(),
             t::CLS => {
@@ -159,6 +163,11 @@ impl Interp {
                 self.out(&[7]);
                 Ok(())
             }
+            t::OPEN => self.open(),
+            t::CLOSE => self.close(),
+            t::LOAD => self.load_statement(false),
+            t::MERGE => self.merge(),
+            t::SAVE => self.save(),
             t::WAIT | t::OUT | t::LINE..=t::LOCATE => Err(LATER),
             _ => Err(SYNTAX),
         }
@@ -172,13 +181,30 @@ impl Interp {
             // SYSTEM
             0x83 if self.end() => Err(Stop::Exit),
             0x83 => Ok(()),
+            0x81 => self.files_statement(),
+            0x82 => self.field(),
+            0x84 => self.name_statement(),
+            0x85 | 0x86 => self.lset(s == 0x86),
+            0x87 => self.kill(),
+            0x88 | 0x89 if !matches!(self.cur(), b'(' | b'@') => self.get_put(s == 0x88),
+            0x8A => {
+                self.close_all();
+                Ok(())
+            }
+            // COMMON only means something to CHAIN.
+            0x8B => {
+                self.tp = self.skip(self.tp, false).0;
+                Ok(())
+            }
+            0x8C => self.chain(),
+            0x97..=0x99 => self.directory(s),
             0x8D | 0x8E => self.set_clock(s == 0x8D),
             _ => Err(LATER),
         }
     }
 
     /// A comma-separated list of variables.
-    fn each(&mut self, f: impl Fn(&mut Self) -> R<()>) -> R<()> {
+    pub(crate) fn each(&mut self, f: impl Fn(&mut Self) -> R<()>) -> R<()> {
         loop {
             f(self)?;
             if !self.accept(b',') {
@@ -243,6 +269,7 @@ impl Interp {
         if self.end() {
             self.handling = false;
             self.savtxt = self.tp;
+            self.close_all();
             return Err(Stop::End);
         }
         Ok(())
@@ -255,7 +282,7 @@ impl Interp {
 
     fn run_statement(&mut self) -> R<()> {
         if !self.end() && self.cur() != t::LINCON {
-            return Err(LATER);
+            return self.load_statement(true);
         }
         self.clearc();
         if self.end() {
@@ -763,7 +790,7 @@ impl Interp {
     fn line_input(&mut self) -> R<()> {
         self.chrget();
         if self.cur() == b'#' {
-            return Err(LATER);
+            return self.line_input_file();
         }
         let (newline, _) = self.prompt_part()?;
         let v = self.ptrget()?;
@@ -779,7 +806,7 @@ impl Interp {
 
     fn input(&mut self) -> R<()> {
         if self.cur() == b'#' {
-            return Err(LATER);
+            return self.input_file();
         }
         let (newline, ask) = self.prompt_part()?;
         if ask {
@@ -1045,7 +1072,14 @@ impl Interp {
 
     /// WIDTH of the screen. Devices and files come with phase 2.
     fn width(&mut self) -> R<()> {
-        if self.cur() == b'"' || self.cur() == b'#' {
+        if self.cur() == b'#' {
+            return self.width_file();
+        }
+        if self.accept(t::LPRINT) {
+            self.printer.width = self.getbyt()?.max(1);
+            return Ok(());
+        }
+        if self.cur() == b'"' {
             return Err(LATER);
         }
         let n = self.getbyt()?;
@@ -1072,7 +1106,7 @@ impl Interp {
     }
 
     /// SCNLIN: the range of LIST and DELETE. No last line means to the end.
-    fn line_range(&mut self) -> R<(u16, Option<u16>)> {
+    pub(crate) fn line_range(&mut self) -> R<(u16, Option<u16>)> {
         if self.end() || self.cur() == b',' {
             return Ok((0, None));
         }

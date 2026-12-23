@@ -1,6 +1,7 @@
 pub mod crunch;
 pub mod error;
 mod eval;
+mod files;
 pub mod interp;
 pub mod io;
 pub mod list;

@@ -21,7 +21,7 @@ pub const DSCTMP: u16 = TEMPST + 30;
 pub const NULLSTR: u16 = 0x0930;
 /// DEF FN parameter blocks.
 pub const PARMS: u16 = 0x0A00;
-const PARMS_END: u16 = 0x1200;
+const PARMS_END: u16 = 0x0E00;
 /// PRMSIZ: limit of one block.
 pub const PRMSIZ: u16 = 100;
 
@@ -47,6 +47,13 @@ impl Name {
         key.push(rest.len() as u8);
         key.extend(rest.iter().map(|c| c | 0x80));
         Name { ty, key }
+    }
+
+    /// Type and name as they are in the tables.
+    pub fn head(&self) -> Vec<u8> {
+        let mut h = vec![self.ty];
+        h.extend(&self.key);
+        h
     }
 
     fn len(&self) -> u16 {
@@ -92,7 +99,7 @@ impl Memory {
     }
 
     /// Address after the name of the entry at `a`.
-    fn after_name(&self, a: u16) -> u16 {
+    pub(crate) fn after_name(&self, a: u16) -> u16 {
         a + 4 + u16::from(self.byte(a + 3))
     }
 

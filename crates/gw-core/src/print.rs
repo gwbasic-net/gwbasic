@@ -2,8 +2,9 @@
 //! PRINUS (BIPRTU.ASM) and WRITE (FIVEO.ASM).
 
 use crate::error::BasicError;
-use crate::eval::{Val, LATER};
-use crate::interp::{Column, Interp, R};
+use crate::eval::Val;
+use crate::files::Device;
+use crate::interp::{Column, Interp, Out, R};
 use crate::mbf::{self, Using};
 use crate::tokens as t;
 
@@ -15,15 +16,37 @@ impl Interp {
 
     /// The current output device.
     fn dev(&mut self) -> &mut Column {
-        if self.to_printer {
-            &mut self.printer
-        } else {
-            &mut self.screen
+        match self.target() {
+            Out::Printer => &mut self.printer,
+            Out::File(n) => match self.files.iter().position(|f| f.is(n)) {
+                Some(i) => &mut self.files[i].column,
+                None => &mut self.screen,
+            },
+            Out::Screen => &mut self.screen,
+        }
+    }
+
+    /// Files on SCRN: and LPT1: share the column of the device.
+    fn target(&mut self) -> Out {
+        let Out::File(n) = self.output else {
+            return self.output;
+        };
+        match self.file(n).map(|f| &f.device) {
+            Some(Device::Screen) => Out::Screen,
+            Some(Device::Printer) => Out::Printer,
+            _ => self.output,
         }
     }
 
     /// OUTDO for each byte. A full line wraps at once.
     pub(crate) fn out(&mut self, s: &[u8]) {
+        let to = self.target();
+        if let Out::File(n) = to {
+            for &c in s {
+                self.put_byte(n, c);
+            }
+            return;
+        }
         let dev = self.dev();
         for &c in s {
             match c {
@@ -37,7 +60,7 @@ impl Interp {
                 dev.pos = 0;
             }
         }
-        if self.to_printer {
+        if to == Out::Printer {
             self.lpt.extend(s);
         } else {
             self.con.write(s);
@@ -50,7 +73,10 @@ impl Interp {
 
     /// CRDO
     pub(crate) fn crdo(&mut self) {
-        self.out(&[13]);
+        match self.target() {
+            Out::File(_) => self.out(&[13, 10]),
+            _ => self.out(&[13]),
+        }
     }
 
     /// CRDONZ: a new line unless already at the start of one.
@@ -67,15 +93,15 @@ impl Interp {
     // ---- PRINT ----
 
     pub(crate) fn lprint(&mut self) -> R<()> {
-        self.to_printer = true;
+        self.output = Out::Printer;
         self.print_list()?;
-        self.to_printer = false;
+        self.output = Out::Screen;
         Ok(())
     }
 
     pub(crate) fn print(&mut self) -> R<()> {
         if self.cur() == b'#' {
-            return Err(LATER);
+            return self.to_file(Self::print_list);
         }
         self.print_list()
     }
@@ -317,10 +343,14 @@ impl Interp {
 
     // ---- WRITE ----
 
-    pub(crate) fn write_list(&mut self) -> R<()> {
+    pub(crate) fn write_statement(&mut self) -> R<()> {
         if self.cur() == b'#' {
-            return Err(LATER);
+            return self.to_file(Self::write_list);
         }
+        self.write_list()
+    }
+
+    fn write_list(&mut self) -> R<()> {
         while !self.end() {
             match self.formula()? {
                 Val::S(d) => {

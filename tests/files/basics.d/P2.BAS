@@ -1,0 +1,3 @@
+10 PRINT "prog":COMMON A
+20 PRINT 1/3#
+

@@ -7,5 +7,8 @@ fn main() {
         .expect("a file with the lines to type");
     let input = std::fs::read(file).unwrap();
     let input: String = input.iter().map(|&b| char::from(b)).collect();
-    print!("{}", common::session(&input));
+    print!(
+        "{}",
+        common::session(&input, Box::new(gw_core::io::NoFiles))
+    );
 }

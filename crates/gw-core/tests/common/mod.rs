@@ -1,7 +1,7 @@
 //! A console that types a session from a file and records what is shown, the way
 //! tools/oracle/dos/gwkeys does with the real GW-BASIC.
 use gw_core::interp::Interp;
-use gw_core::io::{Clock, Console, DateTime, Typed};
+use gw_core::io::{Clock, Console, DateTime, FileSystem, Typed};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -30,7 +30,10 @@ impl Console for Script {
                 self.col = 0;
                 self.row = (self.row + 1).min(24);
             }
-            self.shown.borrow_mut().push(if nl { b'\n' } else { c });
+            // A zero looks like a blank on the screen, and 3.23 leaves it out of a file.
+            if c != 0 {
+                self.shown.borrow_mut().push(if nl { b'\n' } else { c });
+            }
         }
     }
     fn read_line(&mut self, text: &[u8], newline: bool) -> Typed {
@@ -77,7 +80,7 @@ impl Clock for Fixed {
 }
 
 /// Type `input` line by line at the "Ok" prompt. Returns the screen output.
-pub fn session(input: &str) -> String {
+pub fn session(input: &str, fs: Box<dyn FileSystem>) -> String {
     let shown = Rc::new(RefCell::new(Vec::new()));
     let con = Script {
         keys: input.replace('\n', "\r").into_bytes(),
@@ -95,7 +98,7 @@ pub fn session(input: &str) -> String {
         second: 58,
         hundredth: 50,
     });
-    Interp::new(Box::new(con), Box::new(clock)).repl();
+    Interp::new(Box::new(con), Box::new(clock), fs).repl();
     let bytes = shown.borrow().clone();
     // Code page 437 above 127 is not needed yet.
     bytes.iter().map(|&b| char::from(b)).collect()

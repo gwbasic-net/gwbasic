@@ -18,7 +18,8 @@ pub const MAX_LINE: u16 = 65529;
 /// The data segment, with the pointers that bound the program.
 pub struct Memory {
     pub bytes: Vec<u8>,
-    /// First byte after the program, where variables start.
+    /// First byte after the program, where variables start. After loading a tokenized
+    /// file one more byte lies between them.
     pub vartab: u16,
     /// Start of the arrays, right after the simple variables.
     pub arytab: u16,
@@ -137,14 +138,15 @@ impl Memory {
     }
 
     pub fn find(&self, n: u16) -> Find {
-        for a in self.lines() {
+        let mut a = TXTTAB;
+        while self.word(a) != 0 {
             match self.line_number(a) {
                 m if m == n => return Find::Found(a, self.word(a)),
                 m if m > n => return Find::Before(a),
-                _ => {}
+                _ => a = self.word(a),
             }
         }
-        Find::End(self.vartab - 2)
+        Find::End(a)
     }
 
     /// Replace the bytes `from..to` and move the rest of the program and its links.
@@ -167,6 +169,33 @@ impl Memory {
             .copy_within(to as usize..self.vartab as usize, dest);
         self.bytes[from as usize..dest].copy_from_slice(with);
         self.vartab = new_end;
+        self.clear_vars();
+        Ok(())
+    }
+
+    /// BINLOD and LINKER: take a tokenized program and rebuild its links.
+    pub fn load_binary(&mut self, code: &[u8]) -> Result<(), BasicError> {
+        let start = TXTTAB as usize;
+        if start + code.len() + 2 > self.memsiz as usize {
+            return Err(BasicError::OUT_OF_MEMORY);
+        }
+        self.bytes[start..start + code.len()].copy_from_slice(code);
+        // A file that was cut off ends here at the latest.
+        let end = start + code.len();
+        self.bytes[end..end + 40].fill(0);
+        let mut a = start;
+        while a + 4 < end && self.word(a as u16) != 0 {
+            let mut p = a + 4;
+            while p < end && self.bytes[p] != 0 {
+                p += token_len(self.bytes[p]);
+            }
+            let next = p.min(end) + 1;
+            self.set_word(a as u16, next as u16);
+            a = next;
+        }
+        self.bytes[a..a + 2].fill(0);
+        // 3.23 counts the byte behind the program too, the Ctrl-Z. SAVE writes it again.
+        self.vartab = a as u16 + 3;
         self.clear_vars();
         Ok(())
     }
@@ -195,7 +224,8 @@ impl Memory {
     pub fn delete(&mut self, first: u16, last: Option<u16>) -> Result<(), BasicError> {
         let from = self.find(first).addr();
         let to = match last.map(|n| self.find(n)) {
-            None => self.vartab - 2,
+            // No line has this number, so this is the end.
+            None => self.find(u16::MAX).addr(),
             Some(Find::Found(_, next)) => next,
             Some(_) => return Err(BasicError::ILLEGAL_CALL),
         };

@@ -1,0 +1,193 @@
+Ok
+OPEN "O",#1,"A.TXT":PRINT#1,"hello";1;2,"x":WRITE#1,"q",5,1.5:PRINT#1,USING "##.#";3.14:CLOSE
+Ok
+OPEN "A.TXT" FOR INPUT AS #1:PRINT LOF(1);LOC(1);EOF(1):LINE INPUT#1,A$:PRINT A$:INPUT#1,B$,C,D:PRINT B$;C;D:PRINT EOF(1):INPUT#1,E:PRINT E;EOF(1)
+ 35  1  0 
+hello 1  2    x
+q 5  1.5 
+ 0 
+ 3.1 -1 
+Ok
+INPUT#1,E
+Input past end
+Ok
+CLOSE:OPEN "A.TXT" FOR APPEND AS 1:PRINT LOF(1);LOC(1):PRINT#1,"more":CLOSE
+ 35  0 
+Ok
+OPEN "NOPE.TXT" FOR INPUT AS 1
+File not found
+Ok
+OPEN "A.TXT" FOR INPUT AS 1:OPEN "B.TXT" FOR INPUT AS 1
+File already open
+Ok
+OPEN "A.TXT" FOR OUTPUT AS 2
+File already open
+Ok
+CLOSE
+Ok
+OPEN "B" FOR RANDOM AS 5
+Bad file number
+Ok
+OPEN "R",1,"R.DAT",20:FIELD 1,10 AS A$,8 AS B$,2 AS C$:LSET A$="abc":RSET B$="xy":LSET C$=MKI$(258):PUT 1,3:PRINT LOF(1);LOC(1)
+ 60  3 
+Ok
+GET 1,1:PRINT ASC(A$);LEN(A$);EOF(1);LOC(1)
+ 0  10  0  1 
+Ok
+GET 1,3:PRINT A$;"|";B$;"|";CVI(C$);EOF(1):GET 1,9:PRINT EOF(1);LOC(1);LOF(1)
+abc       |      xy| 258  0 
+-1  9  60 
+Ok
+FIELD 1,30 AS Z$
+FIELD overflow
+Ok
+GET 1,0
+Bad record number
+Ok
+CLOSE
+Ok
+PRINT#1,"x"
+Bad file number
+Ok
+GET 1
+Bad file mode
+Ok
+PRINT EOF(1)
+Bad file number
+Ok
+PRINT LOF(4)
+Bad file number
+Ok
+NAME "A.TXT" AS "C.TXT":FILES "C.*"
+C:\
+C       .TXT      
+ 262111744 Bytes free
+
+Ok
+FILES "ZZ*.*"
+C:\
+File not found
+Ok
+KILL "NOPE"
+File not found
+Ok
+KILL "C.TXT"
+Ok
+NAME "NOPE" AS "X"
+File not found
+Ok
+MKDIR "SUB":CHDIR "SUB":FILES
+C:\SUB
+        .   <DIR>         ..  <DIR> 
+ 262111744 Bytes free
+
+Ok
+CHDIR "..":RMDIR "SUB"
+Ok
+RMDIR "SUB"
+Path not found
+Ok
+CHDIR "NOPE"
+Path not found
+Ok
+10 PRINT "prog":COMMON A
+20 PRINT 1/3#
+SAVE "P1"
+Ok
+SAVE "P2",A
+Ok
+SAVE "P3",P
+Ok
+NEW
+Ok
+LOAD "P1"
+Ok
+LIST
+10 PRINT "prog":COMMON A
+20 PRINT 1/3#
+Ok
+LOAD "P2":PRINT "after"
+Ok
+LIST
+10 PRINT "prog":COMMON A
+20 PRINT 1/3#
+Ok
+LOAD "P3"
+Ok
+LIST
+Illegal function call
+Ok
+RUN
+prog
+ .3333333333333333 
+Ok
+SAVE "P4"
+Illegal function call
+Ok
+NEW
+Ok
+100 PRINT "merged"
+MERGE "P2"
+Ok
+LIST
+10 PRINT "prog":COMMON A
+20 PRINT 1/3#
+100 PRINT "merged"
+Ok
+MERGE "P1"
+Bad file mode
+Ok
+RUN "P1"
+prog
+ .3333333333333333 
+Ok
+LOAD "P1",R
+prog
+ .3333333333333333 
+Ok
+LOAD "NOPE"
+File not found
+Ok
+10 A=5:B$="hi":COMMON A,B$
+20 CHAIN "CH2"
+SAVE "CH1"
+Ok
+NEW
+Ok
+10 PRINT A;B$;C
+SAVE "CH2",A
+Ok
+RUN "CH1"
+ 5 hi 0 
+Ok
+20 PRINT "second"
+SAVE "CH2",A
+Ok
+NEW
+Ok
+10 A=1:C=3:CHAIN "CH2",20,ALL
+RUN
+second
+Ok
+NEW
+Ok
+5 A=1
+10 CHAIN MERGE "CH2",20
+RUN
+second
+Ok
+LIST
+5 A=1
+10 PRINT A;B$;C
+20 PRINT "second"
+Ok
+OPEN "A B" FOR OUTPUT AS 1
+Ok
+CLOSE
+Ok
+OPEN "Q",1,"X"
+Bad file mode
+Ok
+OPEN "X" FOR OUTPUT AS 0
+Bad file number
+Ok

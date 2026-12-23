@@ -1,0 +1,194 @@
+Ok
+CLOSE
+Ok
+OPEN "LONGNAMEXY" FOR OUTPUT AS 1:CLOSE
+Ok
+OPEN "A.LONGX" FOR OUTPUT AS 1:CLOSE
+Ok
+OPEN "lower" FOR OUTPUT AS 1:PRINT #1,"z":CLOSE
+Ok
+OPEN "" FOR OUTPUT AS 1
+Bad file number
+Ok
+OPEN "A*" FOR INPUT AS 1
+Bad file name
+Ok
+OPEN "R",1,"R.DAT",200
+Illegal function call
+Ok
+OPEN "R",1,"R.DAT",128:PRINT LOF(1):CLOSE
+ 0 
+Ok
+OPEN "R",1,"R.DAT",129
+Illegal function call
+Ok
+OPEN "R.DAT" AS 1 LEN=10:FIELD #1,5 AS A$,5 AS B$:LSET A$="1234567":RSET B$="7654321":PUT #1:PRINT LOC(1);LOF(1):CLOSE
+ 1  10 
+Ok
+OPEN "R.DAT" AS 1 LEN=0
+Illegal function call
+Ok
+OPEN "X" FOR APPEND AS 1 LEN=10
+Ok
+CLOSE
+Ok
+FIELD 2,3 AS A$
+Bad file number
+Ok
+OPEN "X" FOR INPUT AS 1:PRINT#1,5
+Bad file mode
+Ok
+CLOSE:OPEN "X" FOR OUTPUT AS 1:INPUT#1,A
+Bad file mode
+Ok
+PRINT EOF(1)
+Bad file mode
+Ok
+PRINT LOF(1);LOC(1):FOR I=1 TO 60:PRINT#1,"abc":NEXT:PRINT LOF(1);LOC(1)
+ 0  0 
+ 300  2 
+Ok
+GET 1
+Bad file mode
+Ok
+KILL "X"
+File already open
+Ok
+NAME "X" AS "Y"
+File already open
+Ok
+CLOSE:NAME "X" AS "LOWER"
+File already exists
+Ok
+NAME "X" AS "X"
+File already exists
+Ok
+MKDIR "D1":MKDIR "D1"
+Path/File Access Error
+Ok
+KILL "D1"
+File not found
+Ok
+RMDIR "NOPE"
+Path not found
+Ok
+CLOSE
+Ok
+OPEN "NUL" FOR OUTPUT AS 1:PRINT#1,"X":CLOSE
+Ok
+OPEN "XYZ:" FOR OUTPUT AS 1
+Bad file number
+Ok
+OPEN "Z:FOO" FOR INPUT AS 1
+File not found
+Ok
+LSET Q$="abc":PRINT LEN(Q$)
+ 0 
+Ok
+Q$="hello":LSET Q$="ab":PRINT Q$;"|":RSET Q$="ab":PRINT Q$;"|"
+ab   |
+   ab|
+Ok
+OPEN "O",1,"T":PRINT#1,"one, two":PRINT#1,"  12 34 ,5":PRINT#1,CHR$(34);"q,q";CHR$(34);" rest,z":PRINT#1,"abc":CLOSE
+Ok
+OPEN "I",1,"T":INPUT#1,A$,B$,C,D,E,F$,G$,H:PRINT A$;"|";B$;"|";C;D;E;F$;"|";G$;"|";H;EOF(1)
+one|two| 12  34  5 q,q|rest| 0  0 
+Ok
+CLOSE:OPEN "I",1,"T":PRINT INPUT$(5,1);"|";INPUT$(3,#1);LOC(1);LOF(1)
+one, |two 1  42 
+Ok
+PRINT INPUT$(100,1)
+Input past end
+Ok
+CLOSE:OPEN "O",1,"T":PRINT#1,1;2,3;:PRINT#1,TAB(30);"x";SPC(3);"y":WIDTH #1,20:PRINT#1,"0123456789";"0123456789";"012":PRINT#1,1,2,3:CLOSE:OPEN "I",1,"T"
+Ok
+WHILE NOT EOF(1):LINE INPUT#1,A$:PRINT A$;"<":WEND:CLOSE
+ 1  2          3             x   y<
+01234567890123456789<
+012<
+ 1 <
+ 2 <
+ 3 <
+Ok
+10 DIM A(3),N$(1):A(2)=7:N$(1)="s"+"t":COMMON A(),N$(),X:X=4:Y=5:DEFINT Z:Z=2:OPTION BASE 0
+20 OPEN "T" FOR INPUT AS 1:CHAIN "CC"
+SAVE "CA"
+Ok
+NEW
+Ok
+10 PRINT A(2);N$(1);X;Y;LOF(1):ZZ=1.5:PRINT ZZ:CHAIN MERGE "CD",100,ALL,DELETE 20-30
+20 PRINT 20
+30 PRINT 30
+SAVE "CC"
+Ok
+NEW
+Ok
+100 PRINT "merged";ZZ
+SAVE "CD",A
+Ok
+SAVE "CE"
+Ok
+RUN "CA"
+ 7 st 4  0  79 
+ 1.5 
+merged 1.5 
+Ok
+LIST
+10 PRINT A(2);N$(1);X;Y;LOF(1):ZZ=1.5:PRINT ZZ:CHAIN MERGE "CD",100,ALL,DELETE 20-30
+100 PRINT "merged";ZZ
+Ok
+CLOSE
+Ok
+RUN "CC",R
+ 0  0  0 
+Bad file number in 10
+Ok
+CHAIN "CE",999
+Illegal function call
+Ok
+LOAD "CE",Q
+Syntax error
+Ok
+SAVE "CE",B
+Syntax error
+Ok
+OPEN "O",1,"BAD.BAS":PRINT#1,"10 PRINT 1":PRINT#1,"PRINT 5":PRINT#1,"20 PRINT 2":CLOSE
+Ok
+LOAD "BAD"
+Direct statement in file
+Ok
+LIST
+10 PRINT 1
+Ok
+RUN "BAD"
+Direct statement in file
+Ok
+RESET
+Ok
+CLOSE #2,3
+Ok
+CLOSE 9
+Ok
+FILES "C?.BAS"
+C:\
+CA      .BAS      CC      .BAS      CD      .BAS      CE      .BAS     
+ 262111744 Bytes free
+
+Ok
+FILES "LOWER"
+C:\
+LOWER             
+ 262111744 Bytes free
+
+Ok
+CHDIR "D1":FILES:CHDIR ".."
+C:\D1
+        .   <DIR>         ..  <DIR> 
+ 262111744 Bytes free
+
+Ok
+SAVE "Q1":PRINT 1
+ 1 
+Ok
+SAVE "Q2",A:PRINT 2
+Ok

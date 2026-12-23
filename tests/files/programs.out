@@ -1,0 +1,214 @@
+Ok
+10 OPEN "T" FOR OUTPUT AS 1:PRINT#1,"abc"
+RUN
+Ok
+PRINT LOF(1)
+ 5 
+Ok
+20 END
+PRINT LOF(1)
+Bad file number
+Ok
+RUN
+Ok
+PRINT LOF(1)
+Bad file number
+Ok
+20 STOP
+RUN
+Break in 20
+Ok
+PRINT LOF(1)
+ 5 
+Ok
+CLEAR
+Ok
+PRINT LOF(1)
+Bad file number
+Ok
+OPEN "T" FOR INPUT AS 1
+Ok
+30 REM
+PRINT LOF(1)
+Bad file number
+Ok
+OPEN "T" FOR INPUT AS 1
+Ok
+NEW
+Ok
+PRINT LOF(1)
+Bad file number
+Ok
+10 PRINT "x"
+SAVE "CE"
+Ok
+10 ON ERROR GOTO 50
+20 CHAIN "CE",999
+30 END
+50 PRINT ERR;ERL:RESUME NEXT
+RUN
+Illegal function call in 20
+Ok
+LIST
+10 PRINT "x"
+Ok
+NEW
+Ok
+10 CHAIN "NOPE"
+RUN
+File not found in 10
+Ok
+10 A=1:B$="k":DEF FNA(X)=X+1:DEFSTR S:CHAIN MERGE "CD",100,ALL
+SAVE "CF"
+Ok
+NEW
+Ok
+100 PRINT A;B$:PRINT FNA(1)
+110 S="ok":PRINT S
+SAVE "CD",A
+Ok
+RUN "CF"
+ 1 k
+ 2 
+ok
+Ok
+NEW
+Ok
+10 A=1:CHAIN "CG"
+SAVE "CF"
+Ok
+NEW
+Ok
+10 COMMON B:PRINT A;ERL
+SAVE "CG"
+Ok
+RUN "CF"
+ 0  0 
+Ok
+NEW
+Ok
+10 PRINT "a"
+SAVE "CF"
+Ok
+10 OPEN "T" FOR INPUT AS 1:LOAD "CF",R
+RUN
+a
+Ok
+PRINT LOF(1)
+ 6 
+Ok
+OPEN "T" FOR INPUT AS 1:RUN "CF"
+File already open
+Ok
+PRINT LOF(1)
+ 6 
+Ok
+LOAD "CF":PRINT 5
+Ok
+MERGE "CF"
+Bad file mode
+Ok
+OPEN "T" FOR INPUT AS 1
+Ok
+MERGE "CD"
+Ok
+PRINT LOF(1)
+Bad file number
+Ok
+SAVE "S\X"
+Path not found
+Ok
+KILL "*.QQQ"
+File not found
+Ok
+FILES "*.BAS"
+C:\
+CD      .BAS      CE      .BAS      CF      .BAS      CG      .BAS     
+ 262111744 Bytes free
+
+Ok
+LIST ,"L.TXT"
+Ok
+OPEN "L.TXT" FOR INPUT AS 2:PRINT INPUT$(6,2):CLOSE
+10 PRI
+Ok
+OPEN "R",1,"RR",4:FIELD 1,4 AS A$:PRINT#1,"ab";:PRINT A$;"|":PRINT#1,"cdefg"
+ab|
+FIELD overflow
+Ok
+PRINT A$:PUT 1,32767:PRINT LOF(1):PUT 1,40000:PRINT LOC(1):CLOSE:KILL "RR"
+abcd
+ 131068 
+-25536 
+Ok
+OPEN "R",1,"RR",4:FIELD 1,4 AS A$:LSET A$="1,2 ":INPUT#1,X:PRINT X
+ 1 
+Ok
+GET 1,-1
+Bad record number
+Ok
+GET 1,1E8
+Ok
+PUT 1,1.5:PRINT LOC(1):PUT 1:PRINT LOC(1):A$="zz":PRINT A$:PUT 1:PRINT LOF(1)
+ 1 
+ 2 
+zz
+ 12 
+Ok
+CLOSE
+Ok
+PRINT EOF(0)
+ 0 
+Ok
+PRINT VARPTR(#1)
+ 3757 
+Ok
+OPEN "R",1,"RS",20:FIELD 1,20 AS A$:PUT 1,3:GET 1,3:PRINT EOF(1):GET 1,5:PRINT EOF(1):GET 1,7:PRINT EOF(1)
+ 0 
+-1 
+-1 
+Ok
+CLOSE
+Ok
+NEW
+Ok
+10 PRINT 1
+SAVE "A1"
+Ok
+LOAD "A1"
+Ok
+SAVE "A2"
+Ok
+LOAD "A2"
+Ok
+SAVE "A3"
+Ok
+20 PRINT 2
+SAVE "A4"
+Ok
+SAVE "A5",P
+Ok
+LOAD "A3"
+Ok
+SAVE "A6",P
+Ok
+LOAD "A6"
+Ok
+RUN
+ 1 
+Ok
+SAVE "A7",P
+Ok
+NEW
+Ok
+10 PRINT 1
+LOAD "A3"
+Ok
+DELETE 10
+Ok
+SAVE "A8"
+Ok
+NEW
+Ok
+SAVE "A9"
+Ok
