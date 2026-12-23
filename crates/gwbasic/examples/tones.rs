@@ -23,6 +23,9 @@ impl Console for Nothing {
     }
 }
 impl Clock for Nothing {
+    fn elapsed(&self) -> u64 {
+        0
+    }
     fn now(&self) -> DateTime {
         DateTime {
             year: 1988,

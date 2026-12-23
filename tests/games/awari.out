@@ -1,0 +1,68 @@
+Ok
+RUN"P.BAS"
+                                 AWARI
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+     3   3   3   3   3   3 
+  0                         0 
+     3   3   3   3   3   3 
+
+YOUR MOVE? HELLO
+?Redo from start
+? 10
+ILLEGAL MOVE
+AGAIN? 1,1
+?Redo from start
+? 3
+FOR Without NEXT in 230
+Ok
+NO
+Syntax error
+Ok
+50
+Y
+Syntax error
+Ok
+2
+Undefined line number
+Ok
+2,3
+N
+Syntax error
+Ok
+NO
+Syntax error
+Ok
+2,3
+YES
+Syntax error
+Ok
+1
+Undefined line number
+Ok
+N
+Syntax error
+Ok
+5
+5
+Undefined line number
+Ok
+NO
+Syntax error
+Ok
+10
+7
+
+2,3
+YES
+Syntax error
+Ok
+Y
+Syntax error
+Ok
+10
+Undefined line number
+Ok
+SYSTEM

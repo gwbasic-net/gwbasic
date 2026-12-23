@@ -1,0 +1,75 @@
+Ok
+RUN"P.BAS"
+                                CRAPS
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+2,3,12 ARE LOSERS; 4,5,6,8,9,10 ARE POINTS; 7,11 ARE NATURAL WINNERS.
+PICK A NUMBER AND INPUT TO ROLL DICE? HELLO
+?Redo from start
+? 50
+INPUT THE AMOUNT OF YOUR WAGER.? 1,1
+?Redo from start
+? NO
+?Redo from start
+? 4
+I WILL NOW THROW THE DICE
+ 4 IS THE POINT. I WILL ROLL AGAIN
+ 11  - NO POINT. I WILL ROLL AGAIN
+ 5  - NO POINT. I WILL ROLL AGAIN
+ 6  - NO POINT. I WILL ROLL AGAIN
+ 6  - NO POINT. I WILL ROLL AGAIN
+ 7 - CRAPS. YOU LOSE.
+YOU LOSE $ 4 
+ IF YOU WANT TO PLAY AGAIN PRINT 5 IF NOT PRINT 2? 5
+YOU ARE NOW UNDER $ 4 
+INPUT THE AMOUNT OF YOUR WAGER.? 10
+I WILL NOW THROW THE DICE
+ 8 IS THE POINT. I WILL ROLL AGAIN
+ 12  - NO POINT. I WILL ROLL AGAIN
+ 6  - NO POINT. I WILL ROLL AGAIN
+ 8 - A WINNER.........CONGRATS!!!!!!!!
+ 8 AT 2 TO 1 ODDS PAYS YOU...LET ME SEE... 20 DOLLARS
+ IF YOU WANT TO PLAY AGAIN PRINT 5 IF NOT PRINT 2? 0
+YOU ARE NOW AHEAD $ 16 
+CONGRATULATIONS---YOU CAME OUT A WINNER. COME AGAIN!
+Ok
+4
+Undefined line number
+Ok
+1,1
+0
+Undefined line number
+Ok
+100
+Undefined line number
+Ok
+NO
+Syntax error
+Ok
+1,1
+1,1
+5
+NO
+Syntax error
+Ok
+20
+5
+Undefined line number
+Ok
+7
+Undefined line number
+Ok
+20
+Undefined line number
+Ok
+4
+Undefined line number
+Ok
+
+10
+N
+Syntax error
+Ok
+SYSTEM

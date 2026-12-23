@@ -136,7 +136,7 @@ impl Interp {
                 } else {
                     (start, byte.into())
                 };
-                let inside = |p: u16| (KEYS..KEYS_END).contains(&p) && p % 2 == 0;
+                let inside = |p: u16| (KEYS..KEYS_END).contains(&p) && p.is_multiple_of(2);
                 if !inside(from) || !inside(to) {
                     return;
                 }

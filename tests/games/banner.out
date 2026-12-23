@@ -1,0 +1,128 @@
+Ok
+RUN"P.BAS"
+HORIZONTAL? 
+VERTICAL? 7
+CENTERED? 2
+CHARACTER (TYPE 'ALL' IF YOU WANT CHARACTER BEING PRINTED)? N
+STATEMENT? 5
+SET PAGE? 0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Ok
+3
+Undefined line number
+Ok
+7
+Undefined line number
+Ok
+YES
+Syntax error
+Ok
+20
+YES
+Syntax error
+Ok
+10
+1,1
+7
+Undefined line number
+Ok
+2,3
+N
+Syntax error
+Ok
+5
+Undefined line number
+Ok
+1
+3
+Undefined line number
+Ok
+1
+Undefined line number
+Ok
+
+0
+Undefined line number
+Ok
+7
+Undefined line number
+Ok
+
+HELLO
+Syntax error
+Ok
+SYSTEM

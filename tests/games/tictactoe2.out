@@ -1,0 +1,127 @@
+Ok
+RUN"P.BAS"
+                             TIC-TAC-TOE
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+THE BOARD IS NUMBERED:
+ 1  2  3
+ 4  5  6
+ 7  8  9
+
+
+
+DO YOU WANT 'X' OR 'O'? 1,1
+?Redo from start
+DO YOU WANT 'X' OR 'O'? NO
+
+THE COMPUTER MOVES TO...
+
+   !   !   
+---+---+---
+   ! X !   
+---+---+---
+   !   !   
+
+
+
+WHERE DO YOU MOVE? Y
+?Redo from start
+WHERE DO YOU MOVE? NO
+?Redo from start
+WHERE DO YOU MOVE? NO
+?Redo from start
+WHERE DO YOU MOVE? 100
+THAT SQUARE IS OCCUPIED.
+
+
+
+WHERE DO YOU MOVE? 50
+THAT SQUARE IS OCCUPIED.
+
+
+
+WHERE DO YOU MOVE? 1,1
+?Redo from start
+WHERE DO YOU MOVE? 4
+
+   !   !   
+---+---+---
+ O ! X !   
+---+---+---
+   !   !   
+
+
+
+THE COMPUTER MOVES TO...
+
+ X !   !   
+---+---+---
+ O ! X !   
+---+---+---
+   !   !   
+
+
+
+WHERE DO YOU MOVE? 1
+THAT SQUARE IS OCCUPIED.
+
+
+
+WHERE DO YOU MOVE? 4
+THAT SQUARE IS OCCUPIED.
+
+
+
+WHERE DO YOU MOVE? 7
+
+ X !   !   
+---+---+---
+ O ! X !   
+---+---+---
+ O !   !   
+
+
+
+THE COMPUTER MOVES TO...
+
+ X !   !   
+---+---+---
+ O ! X !   
+---+---+---
+ O !   ! X 
+
+
+I WIN, TURKEY!!!
+Ok
+2,3
+2,3
+YES
+Syntax error
+Ok
+20
+HELLO
+Syntax error
+Ok
+N
+Syntax error
+Ok
+50
+4
+N
+Syntax error
+Ok
+Y
+Syntax error
+Ok
+N
+Syntax error
+Ok
+4
+Undefined line number
+Ok
+50
+Undefined line number
+Ok
+SYSTEM

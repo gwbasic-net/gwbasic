@@ -1,0 +1,90 @@
+Ok
+RUN"P.BAS"
+                                GOMOKO
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+WELCOME TO THE ORIENTAL GAME OF GOMOKO.
+
+THE GAME IS PLAYED ON AN N BY N GRID OF A SIZE
+THAT YOU SPECIFY.  DURING YOUR PLAY, YOU MAY COVER ONE GRID
+INTERSECTION WITH A MARKER. THE OBJECT OF THE GAME IS TO GET
+5 ADJACENT MARKERS IN A ROW -- HORIZONTALLY, VERTICALLY, OR
+DIAGONALLY.  ON THE BOARD DIAGRAM, YOUR MOVES ARE MARKED
+WITH A '1' AND THE COMPUTER MOVES WITH A '2'.
+
+THE COMPUTER DOES NOT KEEP TRACK OF WHO HAS WON.
+TO END THE GAME, TYPE -1,-1 FOR YOUR MOVE.
+
+WHAT IS YOUR BOARD SIZE (MIN 7/ MAX 19)? 
+I SAID, THE MINIMUM IS 7, THE MAXIMUM IS 19.
+WHAT IS YOUR BOARD SIZE (MIN 7/ MAX 19)? 100
+I SAID, THE MINIMUM IS 7, THE MAXIMUM IS 19.
+WHAT IS YOUR BOARD SIZE (MIN 7/ MAX 19)? 5
+I SAID, THE MINIMUM IS 7, THE MAXIMUM IS 19.
+WHAT IS YOUR BOARD SIZE (MIN 7/ MAX 19)? 7
+
+WE ALTERNATE MOVES.  YOU GO FIRST...
+
+YOUR PLAY (I,J)? 5
+?Redo from start
+? 50
+?Redo from start
+? N
+?Redo from start
+? 2
+?Redo from start
+? 20
+?Redo from start
+? NO
+?Redo from start
+? 2,3
+
+ 0  0  0  0  0  0  0 
+ 0  0  1  0  0  0  0 
+ 0  0  2  0  0  0  0 
+ 0  0  0  0  0  0  0 
+ 0  0  0  0  0  0  0 
+ 0  0  0  0  0  0  0 
+ 0  0  0  0  0  0  0 
+
+YOUR PLAY (I,J)? 0
+?Redo from start
+? 0
+?Redo from start
+? HELLO
+?Redo from start
+? 7
+?Redo from start
+? 50
+?Redo from start
+? 20
+?Redo from start
+? 0
+?Redo from start
+? NO
+?Redo from start
+? 1,1
+
+ 1  0  0  0  0  0  0 
+ 2  0  1  0  0  0  0 
+ 0  0  2  0  0  0  0 
+ 0  0  0  0  0  0  0 
+ 0  0  0  0  0  0  0 
+ 0  0  0  0  0  0  0 
+ 0  0  0  0  0  0  0 
+
+YOUR PLAY (I,J)? 4
+?Redo from start
+? 4
+?Redo from start
+? 5
+?Redo from start
+? 7
+?Redo from start
+? 100
+?Redo from start
+? SYSTEM
+?Redo from start
+? 

@@ -1,0 +1,305 @@
+Ok
+RUN"P.BAS"
+                               HANGMAN
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+HERE ARE THE LETTERS YOU USED:
+
+
+---
+
+WHAT IS YOUR GUESS? 2
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+FIRST, WE DRAW A HEAD
+XXXXXXX     
+X     X     
+X    ---    
+X   (. .)   
+X    ---    
+X           
+X           
+X           
+X           
+X           
+X           
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2
+
+---
+
+WHAT IS YOUR GUESS? 7
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+NOW WE DRAW A BODY.
+XXXXXXX     
+X     X     
+X    ---    
+X   (. .)   
+X    ---    
+X     X     
+X     X     
+X     X     
+X     X     
+X           
+X           
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7
+
+---
+
+WHAT IS YOUR GUESS? 
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+NEXT WE DRAW AN ARM.
+XXXXXXX     
+X     X     
+X    ---    
+X \ (. .)   
+X  \ ---    
+X   \ X     
+X    \X     
+X     X     
+X     X     
+X           
+X           
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7
+
+---
+
+WHAT IS YOUR GUESS? HELLO
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+THIS TIME IT'S THE OTHER ARM.
+XXXXXXX     
+X     X     
+X    ---    
+X \ (. .) / 
+X  \ --- /  
+X   \ X /   
+X    \X/    
+X     X     
+X     X     
+X           
+X           
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO
+
+---
+
+WHAT IS YOUR GUESS? Y
+
+--Y
+
+WHAT IS YOUR GUESS FOR THE WORD? Y
+WRONG.  TRY ANOTHER LETTER.
+
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y
+
+--Y
+
+WHAT IS YOUR GUESS? 4
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+NOW, LET'S DRAW THE RIGHT LEG.
+XXXXXXX     
+X     X     
+X    ---    
+X \ (. .) / 
+X  \ --- /  
+X   \ X /   
+X    \X/    
+X     X     
+X     X     
+X    /      
+X   /       
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y,4
+
+--Y
+
+WHAT IS YOUR GUESS? 2
+YOU GUESSED THAT LETTER BEFORE!
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y,4
+
+--Y
+
+WHAT IS YOUR GUESS? 5
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+THIS TIME WE DRAW THE LEFT LEG.
+XXXXXXX     
+X     X     
+X    ---    
+X \ (. .) / 
+X  \ --- /  
+X   \ X /   
+X    \X/    
+X     X     
+X     X     
+X    / \    
+X   /   \   
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y,4,5
+
+--Y
+
+WHAT IS YOUR GUESS? 20
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+NOW WE PUT UP A HAND.
+XXXXXXX     
+X     X     
+X    ---  \ 
+X \ (. .) / 
+X  \ --- /  
+X   \ X /   
+X    \X/    
+X     X     
+X     X     
+X    / \    
+X   /   \   
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y,4,5,20
+
+--Y
+
+WHAT IS YOUR GUESS? YES
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+NEXT THE OTHER HAND.
+XXXXXXX     
+X     X     
+X /  ---  \ 
+X \ (. .) / 
+X  \ --- /  
+X   \ X /   
+X    \X/    
+X     X     
+X     X     
+X    / \    
+X   /   \   
+X           
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y,4,5,20,YES
+
+--Y
+
+WHAT IS YOUR GUESS? 20
+YOU GUESSED THAT LETTER BEFORE!
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y,4,5,20,YES
+
+--Y
+
+WHAT IS YOUR GUESS? 50
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+NOW WE DRAW ONE FOOT
+XXXXXXX     
+X     X     
+X /  ---  \ 
+X \ (. .) / 
+X  \ --- /  
+X   \ X /   
+X    \X/    
+X     X     
+X     X     
+X    / \    
+X   /   \   
+X        \- 
+
+
+HERE ARE THE LETTERS YOU USED:
+2,7,HELLO,Y,4,5,20,YES,50
+
+--Y
+
+WHAT IS YOUR GUESS? 1,1
+?Redo from start
+WHAT IS YOUR GUESS? 2,3
+?Redo from start
+WHAT IS YOUR GUESS? NO
+
+
+SORRY, THAT LETTER ISN'T IN THE WORD.
+HERE'S THE OTHER FOOT -- YOU'RE HUNG!!
+XXXXXXX     
+X     X     
+X /  ---  \ 
+X \ (. .) / 
+X  \ --- /  
+X   \ X /   
+X    \X/    
+X     X     
+X     X     
+X    / \    
+X   /   \   
+X -/     \- 
+
+
+SORRY, YOU LOSE.  THE WORD WAS FLY
+YOU MISSED THAT ONE.  DO YOU WANT ANOTHER WORD? 20
+
+IT'S BEEN FUN!  BYE FOR NOW.
+Ok
+HELLO
+Syntax error
+Ok
+5
+Undefined line number
+Ok
+5
+Undefined line number
+Ok
+3
+Undefined line number
+Ok
+NO
+Syntax error
+Ok
+20
+Y
+Syntax error
+Ok
+0
+Undefined line number
+Ok
+SYSTEM

@@ -1237,7 +1237,7 @@ fn whole(n: Num) -> Option<u64> {
     if d >> 55 & 1 != 0 || !(1..=32).contains(&e) {
         return None;
     }
-    Some((d & (1 << 55) - 1 | 1 << 55) >> (56 - e))
+    Some((d & ((1 << 55) - 1) | 1 << 55) >> (56 - e))
 }
 
 /// $EXPCN and $LOGP, coefficients of EXP and LOG that double as the keys.

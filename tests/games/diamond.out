@@ -1,0 +1,127 @@
+Ok
+RUN"P.BAS"
+                                DIAMOND
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+FOR A PRETTY DIAMOND PATTERN,
+TYPE IN AN ODD NUMBER BETWEEN 5 AND 21? YES
+?Redo from start
+TYPE IN AN ODD NUMBER BETWEEN 5 AND 21? 7
+
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+  C      C      C      C      C      C      C      C
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+CC!!!!!
+      CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!CC!!!!!
+CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!  CC!!!
+ CC!    CC!    CC!    CC!    CC!    CC!    CC!    CC!
+  C      C      C      C      C      C      C      C
+Ok
+7
+Undefined line number
+Ok
+7
+Undefined line number
+Ok
+5
+2,3
+3
+20
+N
+Syntax error
+Ok
+HELLO
+Syntax error
+Ok
+1
+10
+2,3
+HELLO
+Syntax error
+Ok
+5
+Undefined line number
+Ok
+2
+N
+Syntax error
+Ok
+4
+HELLO
+Syntax error
+Ok
+50
+50
+Undefined line number
+Ok
+5
+Undefined line number
+Ok
+5
+Undefined line number
+Ok
+2
+Undefined line number
+Ok
+5
+Undefined line number
+Ok
+SYSTEM

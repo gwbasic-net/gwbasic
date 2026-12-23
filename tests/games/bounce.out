@@ -1,0 +1,80 @@
+Ok
+RUN"P.BAS"
+                                BOUNCE
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+THIS SIMULATION LETS YOU SPECIFY THE INITIAL VELOCITY
+OF A BALL THROWN STRAIGHT UP, AND THE COEFFICIENT OF
+ELASTICITY OF THE BALL.  PLEASE USE A DECIMAL FRACTION
+COEFFICIENCY (LESS THAN 1).
+
+YOU ALSO SPECIFY THE TIME INCREMENT TO BE USED IN
+'STROBING' THE BALL'S FLIGHT (TRY .1 INITIALLY).
+
+TIME INCREMENT (SEC)? 10
+
+VELOCITY (FPS)? 20
+
+COEFFICIENT? 10
+
+FEET
+
+Subscript out of range in 200
+Ok
+2
+Undefined line number
+Ok
+50
+Undefined line number
+Ok
+2
+Undefined line number
+Ok
+2,3
+3
+Undefined line number
+Ok
+1,1
+YES
+Syntax error
+Ok
+10
+20
+10
+Undefined line number
+Ok
+3
+Undefined line number
+Ok
+2,3
+4
+Undefined line number
+Ok
+YES
+Syntax error
+Ok
+3
+Undefined line number
+Ok
+1
+0
+Undefined line number
+Ok
+4
+Undefined line number
+Ok
+20
+Undefined line number
+Ok
+5
+Undefined line number
+Ok
+4
+Undefined line number
+Ok
+NO
+Syntax error
+Ok
+SYSTEM

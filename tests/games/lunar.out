@@ -1,0 +1,85 @@
+Ok
+RUN"P.BAS"
+                                LUNAR
+              CREATIVE COMPUTING MORRISTOWN, NEW JERSEY
+
+
+
+THIS IS A COMPUTER SIMULATION OF AN APOLLO LUNAR
+LANDING CAPSULE.
+
+
+THE ON-BOARD COMPUTER HAS FAILED (IT WAS MADE BY
+XEROX) SO YOU HAVE TO LAND THE CAPSULE MANUALLY.
+
+SET BURN RATE OF RETRO ROCKETS TO ANY VALUE BETWEEN
+0 (FREE FALL) AND 200 (MAXIMUM BURN) POUNDS PER SECOND.
+SET NEW BURN RATE EVERY 10 SECONDS.
+
+CAPSULE WEIGHT 32,500 LBS; FUEL WEIGHT 16,500 LBS.
+
+
+
+GOOD LUCK
+
+SEC           MI + FT       MPH           LB FUEL       BURN RATE
+
+ 0             120  0        3600          16500        ? 1,1
+?Redo from start
+? 1,1
+?Redo from start
+? 10
+ 10            109  5160     3616.334      16400        ? NO
+?Redo from start
+? 0
+ 20            99  4656      3652.334      16400        ? 
+ 30            89  3624      3688.334      16400        ? HELLO
+?Redo from start
+? Y
+?Redo from start
+? YES
+?Redo from start
+? Y
+?Redo from start
+? 3
+ 40            79  2108      3718.422      16370        ? 100
+ 50            69  1568      3554.221      15370        ? Y
+?Redo from start
+? 4
+ 60            59  2035      3582.082      15330        ? HELLO
+?Redo from start
+? 2
+ 70            49  2064      3614.009      15310        ? Y
+?Redo from start
+? 50
+ 80            39  2345      3547.345      14810        ? 7
+ 90            29  2960      3568.841      14740        ? 2
+ 100           19  3183      3600.692      14720        ? 20
+ 110           9  3214       3595.046      14520        ? 0
+ON MOON AT 119.5762 SECONDS - IMPACT VELOCITY 3629.52 MPH
+SORRY THERE WERE NO SURVIVORS. YOU BLEW IT!
+IN FACT, YOU BLASTED A NEW LUNAR CRATER 823.901 FEET DEEP!
+
+
+
+TRY AGAIN??
+
+SET BURN RATE OF RETRO ROCKETS TO ANY VALUE BETWEEN
+0 (FREE FALL) AND 200 (MAXIMUM BURN) POUNDS PER SECOND.
+SET NEW BURN RATE EVERY 10 SECONDS.
+
+CAPSULE WEIGHT 32,500 LBS; FUEL WEIGHT 16,500 LBS.
+
+
+
+GOOD LUCK
+
+SEC           MI + FT       MPH           LB FUEL       BURN RATE
+
+ 0             120  0        3600          16500        ? 50
+ 10            110  459      3537.067      16000        ? Y
+?Redo from start
+? 7
+ 20            100  1221     3559.095      15930        ? SYSTEM
+?Redo from start
+? 

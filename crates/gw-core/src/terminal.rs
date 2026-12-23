@@ -494,7 +494,7 @@ impl<D: Display> Console for Terminal<D> {
             .get(cell)
             .copied()
             .unwrap_or(Cell { ch: b' ', attr: 7 });
-        if offset % 2 == 0 {
+        if offset.is_multiple_of(2) {
             cell.ch
         } else {
             cell.attr
@@ -512,7 +512,7 @@ impl<D: Display> Console for Terminal<D> {
             &mut self.pages[usize::from(page)][..]
         };
         if let Some(c) = cells.get_mut(cell) {
-            *(if offset % 2 == 0 {
+            *(if offset.is_multiple_of(2) {
                 &mut c.ch
             } else {
                 &mut c.attr

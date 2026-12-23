@@ -1,0 +1,78 @@
+Ok
+RUN"P.BAS"
+                                TARGET
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+YOU ARE THE WEAPONS OFFICER ON THE STARSHIP ENTERPRISE
+AND THIS IS A TEST TO SEE HOW ACCURATE A SHOT YOU
+ARE IN A THREE-DIMENSIONAL RANGE.  YOU WILL BE TOLD
+THE RADIAN OFFSET FOR THE X AND Z AXES, THE LOCATION
+OF THE TARGET IN THREE DIMENSIONAL RECTANGULAR COORDINATES,
+THE APPROXIMATE NUMBER OF DEGREES FROM THE X AND Z
+AXES, AND THE APPROXIMATE DISTANCE TO THE TARGET.
+YOU WILL THEN PROCEEED TO SHOOT AT THE TARGET UNTIL IT IS
+DESTROYED!
+
+GOOD LUCK!!
+
+
+RADIANS FROM X AXIS = .7624646    FROM Z AXIS = 4.09576 
+TARGET SIGHTED: APPROXIMATE COORDINATES:  X=-51259.57   Y=-48960.75   Z=
+-50245.65 
+     ESTIMATED DISTANCE: 86880 
+
+INPUT ANGLE DEVIATION FROM X, DEVIATION FROM Z, DISTANCE? 50
+?Redo from start
+? NO
+?Redo from start
+? 7
+?Redo from start
+? NO
+?Redo from start
+? HELLO
+?Redo from start
+? 2,3
+?Redo from start
+? 20
+?Redo from start
+? 5
+?Redo from start
+? 3
+?Redo from start
+? 100
+?Redo from start
+? YES
+?Redo from start
+? HELLO
+?Redo from start
+? 2,3
+?Redo from start
+? 
+?Redo from start
+? 
+?Redo from start
+? 3
+?Redo from start
+? Y
+?Redo from start
+? 1
+?Redo from start
+? 1
+?Redo from start
+? NO
+?Redo from start
+? 5
+?Redo from start
+? N
+?Redo from start
+? 7
+?Redo from start
+? 0
+?Redo from start
+? 20
+?Redo from start
+? SYSTEM
+?Redo from start
+? 

@@ -1,0 +1,43 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel] # arm64 and x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test
+      - run: cargo build --release
+      - run: cargo build --release --no-default-features --target-dir target/plain
+      - name: The binary runs
+        run: |
+          printf '10 PRINT 355/113\n' > pi.bas
+          target/release/gwbasic -r pi.bas | grep 3.141593
+  universal:
+    runs-on: macos-15
+    timeout-minutes: 20
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: make universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gwbasic-universal
+          path: target/universal/gwbasic
+          retention-days: 14

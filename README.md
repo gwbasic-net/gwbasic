@@ -9,23 +9,57 @@ against the real GW-BASIC 3.23.
     target/release/gwbasic prog.bas     run the program, then go interactive
     target/release/gwbasic -r prog.bas  run the program and exit (status 1 after an error)
 
+`make universal` builds one binary for Apple silicon and Intel, `make install` puts gwbasic into `/usr/local/bin`. You need
+Rust (https://rustup.rs) and Apple's command line tools (`xcode-select --install`).
+
 ## Status
 
-Working: the core interpreter (phase 1) and files (phase 2): OPEN in all modes and both spellings,
-sequential and random files, FIELD, LSET, RSET, LOAD, SAVE (tokenized, `,A` and `,P`), MERGE, CHAIN,
-COMMON, FILES, KILL, NAME, MKDIR, CHDIR and RMDIR.
+All statements and functions of GW-BASIC 3.23 are there, with these limits. "Done" means that it was compared with
+3.23.
 
-The text screen (phase 3): the full-screen editor, COLOR, LOCATE, CLS, WIDTH 40 and 80, SCREEN 0 with its
-pages, SCREEN(row, column), KEY and the function keys, INKEY$, CSRLIN and POS.
+| Statements and functions | |
+|---|---|
+| Numbers in Microsoft's binary format, strings, arrays, all operators and functions, DEF FN, PRINT USING, RND | done |
+| FOR, WHILE, IF, GOTO, GOSUB, ON, DATA, ON ERROR, RESUME, ERROR, ERR, ERL, SWAP, ERASE, CLEAR, RANDOMIZE | done |
+| LIST, LLIST, EDIT, AUTO, RENUM, DELETE, NEW, RUN, CONT, STOP, TRON, TROFF | done |
+| LOAD, SAVE (also `,A` and `,P`), MERGE, CHAIN, COMMON, OPEN, CLOSE, RESET, INPUT#, PRINT#, WRITE#, FIELD, GET, PUT, LSET, RSET, EOF, LOC, LOF, FILES, KILL, NAME, MKDIR, CHDIR, RMDIR | done; at most 3 files with records up to 128 bytes, as without /F and /S |
+| CLS, COLOR, LOCATE, WIDTH, SCREEN 0 with its pages, PCOPY, VIEW PRINT, KEY, INKEY$, INPUT$, CSRLIN, POS, SCREEN(row,column) | done |
+| SCREEN 1 and 2, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, GET, PUT, VIEW, WINDOW, POINT, PMAP, PALETTE | done, in a window |
+| SCREEN 3 to 10 | "Illegal function call", as on a CGA |
+| BEEP, SOUND, PLAY, PLAY(n) | done; the sound is for macOS |
+| ON KEY, ON TIMER, ON PLAY, with ON, OFF and STOP | done |
+| DATE$, TIME$, TIMER | done; setting them does not change the Mac's clock |
+| PEEK, POKE, DEF SEG, BSAVE, BLOAD, VARPTR | done for the addresses below |
+| ENVIRON, ENVIRON$, SHELL | done; SHELL runs the Mac's commands, not those of DOS |
+| LPRINT, LLIST, "LPT1:" | partial: accepted, but nothing is printed |
+| PEN, STICK, STRIG, COM, MOTOR, ERDEV, EXTERR, LCOPY, and ON PEN, ON STRIG, ON COM | accepted; there is no such device, so the values are those of a PC without one, and the events never come |
+| IOCTL, LOCK, UNLOCK | the same errors as in 3.23 without such a device and without SHARE |
+| OPEN "COM1:" | not supported |
+| CALL, USR, INP, OUT, WAIT | not supported: "Illegal function call", after a line that says why |
 
-PLAY, SOUND, BEEP and PLAY(n), with sound on macOS. Elsewhere the music only takes its time.
+### Memory
 
-Graphics (phase 4): SCREEN 1 and 2 with PSET, PRESET, LINE, CIRCLE, PAINT (with tiles), DRAW, GET, PUT, VIEW, WINDOW, POINT,
-PMAP, PALETTE and COLOR, in a window of their own. BSAVE, BLOAD, PEEK and POKE reach the screen's memory.
+| Address | |
+|---|---|
+| no DEF SEG, or segment &H1000 | BASIC's 64K, with the program, variables and strings; the places of BASIC's own data are not those of 3.23 |
+| &HB800:0 to &H3FFF | the screen: characters and colors with their pages, or the CGA's picture |
+| 0:&H410, &H413 | equipment, 640K of memory |
+| 0:&H41A, &H41C, &H41E to &H43D | the keyboard buffer: its start, its end, the keys. `POKE 1050,PEEK(1052)` empties it, and POKEs can put keys in |
+| 0:&H449, &H44A | screen mode, columns |
+| 0:&H450, &H451 | cursor column and row |
+| 0:&H462, &H463 | active page, port of the display |
+| 0:&H46C to &H46F | the timer, 18.2 ticks a second since midnight |
+| &HF000:&HFFFE | 252, an AT |
 
-Not there yet: events (ON PLAY, ON TIMER, KEY(n)) and the hardware statements. These stop with
-"Advanced Feature". At most three files can be open and
-records are at most 128 bytes, as in GW-BASIC started without /F and /S.
+The rest of the memory reads as 0, and a POKE there does nothing. &H40:n is the same as 0:&H400+n.
+
+### Known differences
+
+The important ones; `docs/decisions.md` has all.
+
+- A program runs as fast as the Mac can. Loops that only wait are over at once: use TIMER, SOUND or PLAY to wait.
+- Characters above 127 can look a little different in the graphics modes.
+- Ctrl-Break is Ctrl-C.
 
 File names work as in DOS: any case, 8.3 characters, `\` between directories. `C:\` is the
 directory you start gwbasic in.
@@ -64,7 +98,9 @@ If the input or output is a pipe or a file, gwbasic reads and writes plain lines
 
 ## Tests
 
-`cargo test` needs nothing else. `tests/sessions`, `tests/files`, `tests/screens` and `tests/graphics` hold what the real 3.23 showed and wrote for the
-same input; `tools/oracle/record.sh`, `screens.py` and `graphics.py` record it again, given DOSBox and your own copy of GWBASIC.EXE.
+`cargo test` needs nothing else. `tests/sessions`, `tests/files`, `tests/screens`, `tests/graphics`, `tests/events`, `tests/keys` and `tests/programs` hold what the real 3.23 showed and wrote for the
+same input; `tools/oracle/record.sh`, `screens.py` and `programs.py` record it again, given DOSBox and your own copy of GWBASIC.EXE.
+
+`tests/games` has 47 of the "BASIC Computer Games", played with random answers in both.
 
 See `docs/decisions.md` for where the port, the source and 3.23 disagree.

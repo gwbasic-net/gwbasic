@@ -442,7 +442,7 @@ impl Interp {
             return self.tone(freq, units as u16, Part::Whole);
         }
         let shift = scale as u32;
-        let sound = units * ((1 << shift) - 1) >> shift;
+        let sound = (units * ((1 << shift) - 1)) >> shift;
         let gap = (units >> shift) as u16;
         let part = if gap > 0 { Part::Note } else { Part::Whole };
         self.tone(freq, sound.max(1) as u16, part)?;

@@ -49,10 +49,9 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 17 | FILES is sorted, and leaves out names that start with a dot | order of the DOS directory |
 | 18 | ASCII programs may have lines that end with LF alone, as Mac editors write them | `INCHR` expects CR |
 | 19 | A POKE that destroys BASIC's own pointers can end gwbasic. The original hangs | |
-| 11 | Statements that are not there yet stop with error 73, "Advanced Feature" | |
 | 20 | Music runs at 3.23's speed, 3% slower than the source says: 1.5 ticks per 2.5 ms unit, rounded down, 32 ticks to a DOS clock tick. Measured with TIMER. In DOSBox the recorded sound is another 0.5% slower, taken to be the emulator's | `PLYNU3`, comment at `PPAUS2` |
 | 21 | PLAY has `<` and `>`, which stay within octaves 0 to 6. From 3.23, not in the source | `PLYTAB` |
-| 22 | PLAY(n) is the number of notes that have not started. In 3.23 it drifts, up to 16 too high, after foreground and background music are mixed, and can be -1. This is not copied | |
+| 22 | PLAY(n) counts background notes as 3.23 does: a note goes when the gap behind it starts, rests count, and near the end it can be too low, even -1. After foreground and background music are mixed 3.23's number drifts up to 16 too high. That is not copied | |
 | 23 | SOUND above 20000 Hz is silent. It still takes its time | |
 | 24 | The editor follows 3.23 where it differs from SCNEDT and SCNDRV: Enter goes to the next row, not past the logical line; LIST and EDIT clear the rest of their rows; EDIT after a syntax error puts the cursor where the interpreter was; ^A, ^D, ^U, ^W, ^Z and DEL (127) are shown as characters; Tab from column 8 goes to 17 | `INLIN`, `FUNTAB` |
 | 25 | A line that starts with a control character such as ^Z is a "Syntax error". 3.23 takes the byte for a number constant and says "Ok" | |
@@ -64,6 +63,24 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 30 | A PAINT that never ends, possible with some tiles, can be stopped with Ctrl-C. 3.23 has to be reset | `PAINT` |
 | 31 | The characters of the graphics modes look like the PC's, but those above 127 can differ in some dots | |
 | 32 | After a VIEW with a color that is too high, which is an error but changes the VIEW, a few drawings differ from 3.23 | |
+| 33 | CALL, USR, INP, OUT and WAIT are an "Illegal function call". Without ON ERROR a line before it says why. In 3.23 they work | |
+| 34 | ENVIRON has as much room as it needs, and starts with the Mac's variables. 3.23 is soon "Out of memory" | |
+| 35 | `SHELL "command"` shows the output on BASIC's screen, and the command cannot ask for input. SHELL alone gives the terminal to a shell until `exit` | |
+| 36 | Num Lock and Caps Lock in the first character of KEY 15 to 20 are ignored: a terminal does not tell | |
+
+## Events
+
+BINTRP.MAC, which handles them, is not in Microsoft's release. Measured on 3.23, the keys with real key presses:
+
+- An event is looked for before each statement of a running program, not while INPUT waits, nor in an ON ERROR routine. Then it
+  waits for the RESUME. The order is KEY 1 to 20, COM, PEN, STRIG, TIMER, PLAY.
+- Its GOSUB stops the event until the RETURN, which switches it on again unless there was an OFF. An event in that
+  time is remembered. STOP does the same, but only after an ON.
+- ON TIMER(n) and TIMER ON start the time again. Otherwise it goes on in even steps, also while the routine runs.
+- A trapped key does not reach INKEY$, and each press counts. F1 to F10 and the cursor keys are trapped with any of Shift, Ctrl
+  and Alt, but KEY 15 to 20 only with those given. During INPUT they are ordinary keys. KEY(0) does nothing.
+- ON PLAY(n) happens when PLAY(0) goes from n or more to less, for background music only.
+- `ON KEY(n) GOSUB` without a line number is the same as GOSUB 0.
 
 ## Graphics
 
@@ -108,8 +125,12 @@ in the source. So these are measured:
 - `compare_sound.py`: two programs of 299 and 209 notes, played by 3.23 and recorded from DOSBox's
   speaker. Every note agrees in pitch, length and order, except that the recording cut off the end
   of the last one.
-- `tests/graphics/*.bas` are drawn by both. `graphics.py` keeps what 3.23 wrote and the CRC-32 of its video memory, which
+- `tests/graphics/*.bas` are drawn by both. `programs.py` keeps what 3.23 wrote and the CRC-32 of its video memory, which
   the port has to match. Most of them are random pictures. In 720 further ones, 710 are the same in every dot,
   coordinate and error. The others are decision 32, half a dot of rounding in long DRAW strings, or a few dots
   in one tile painted over another.
 - The window was opened in an X server, with keys typed into it. The macOS side of it is only compiled here.
+- `tests/events` has 25 programs with ON TIMER and ON PLAY, `tests/keys` 4 with ON KEY. The times agree within a tick of the clock.
+- All 105 games of "BASIC Computer Games" and their variants were played with 25 random answers each. 101 show the same. Of the others,
+  `poetry` never ends, two stop with the same Syntax error, and `rocket` has an empty line less in the test's plain
+  console, not on the full screen. 47 of them are in `tests/games`.

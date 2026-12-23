@@ -1539,7 +1539,7 @@ impl Interp {
 /// Days of a month. GW-BASIC leaves this test to DOS.
 fn days(month: u16, year: u16) -> u16 {
     match month {
-        2 if year % 4 == 0 => 29,
+        2 if year.is_multiple_of(4) => 29,
         2 => 28,
         4 | 6 | 9 | 11 => 30,
         _ => 31,

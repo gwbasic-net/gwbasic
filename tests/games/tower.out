@@ -1,0 +1,90 @@
+Ok
+RUN"P.BAS"
+                                TOWERS
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+
+TOWERS OF HANOI PUZZLE.
+
+YOU MUST TRANSFER THE DISKS FROM THE LEFT TO THE RIGHT
+TOWER, ONE AT A TIME, NEVER PUTTING A LARGER DISK ON A
+SMALLER DISK.
+
+HOW MANY DISKS DO YOU WANT TO MOVE (7 IS MAX)? 7
+
+IN THIS PROGRAM, WE SHALL REFER TO DISKS BY NUMERICAL CODE.
+3 WILL REPRESENT THE SMALLEST DISK, 5 THE NEXT SIZE,
+7 THE NEXT, AND SO ON, UP TO 15.  IF YOU DO THE PUZZLE WITH
+2 DISKS, THEIR CODE NAMES WOULD BE 13 AND 15.  WITH 3 DISKS
+THE CODE NAMES WOULD BE 11, 13 AND 15, ETC.  THE NEEDLES
+ARE NUMBERED FROM LEFT TO RIGHT, 1 TO 3.  WE WILL
+START WITH THE DISKS ON NEEDLE 1, AND ATTEMPT TO MOVE THEM
+TO NEEDLE 3.
+
+GOOD LUCK!
+
+        ***                   *                    *
+       *****                  *                    *
+      *******                 *                    *
+     *********                *                    *
+    ***********               *                    *
+   *************              *                    *
+  ***************             *                    *
+WHICH DISK WOULD YOU LIKE TO MOVE? 7
+THAT DISK IS BELOW ANOTHER ONE.  MAKE ANOTHER CHOICE.
+WHICH DISK WOULD YOU LIKE TO MOVE? 1,1
+?Redo from start
+? HELLO
+?Redo from start
+? Y
+?Redo from start
+? 0
+ILLEGAL ENTRY... YOU MAY ONLY TYPE 3,5,7,9,11,13, OR 15.
+? 50
+ILLEGAL ENTRY... YOU MAY ONLY TYPE 3,5,7,9,11,13, OR 15.
+STOP WASTING MY TIME.  GO BOTHER SOMEONE ELSE.
+Break in 560
+Ok
+2
+Undefined line number
+Ok
+HELLO
+Syntax error
+Ok
+
+3
+Undefined line number
+Ok
+4
+Undefined line number
+Ok
+2
+Undefined line number
+Ok
+Y
+Syntax error
+Ok
+2,3
+N
+Syntax error
+Ok
+1,1
+Y
+Syntax error
+Ok
+2
+1,1
+50
+Undefined line number
+Ok
+N
+Syntax error
+Ok
+100
+2,3
+5
+Undefined line number
+Ok
+SYSTEM

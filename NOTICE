@@ -25,3 +25,7 @@ gwbasic is a Rust port of behavior from Microsoft GW-BASIC
 
 The characters of the graphics modes (crates/gw-core/src/font.rs) are based on font8x8 by Daniel Hepper,
 which is in the public domain.
+
+The programs in tests/games are from "BASIC Computer Games", edited by David H. Ahl, as published at
+https://github.com/coding-horror/basic-computer-games and released into the public domain there
+(The Unlicense). They are used for tests only.

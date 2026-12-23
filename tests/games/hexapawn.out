@@ -1,0 +1,100 @@
+Ok
+RUN"P.BAS"
+                               HEXAPAWN
+              CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY
+
+
+
+INSTRUCTIONS (Y-N)? Y
+
+THIS PROGRAM PLAYS THE GAME OF HEXAPAWN.
+HEXAPAWN IS PLAYED WITH CHESS PAWNS ON A 3 BY 3 BOARD.
+THE PAWNS ARE MOVED AS IN CHESS - ONE SPACE FORWARD TO
+AN EMPTY SPACE OR ONE SPACE FORWARD AND DIAGONALLY TO
+CAPTURE AN OPPOSING MAN.  ON THE BOARD, YOUR PAWNS
+ARE 'O', THE COMPUTER'S PAWNS ARE 'X', AND EMPTY 
+SQUARES ARE '.'.  TO ENTER A MOVE, TYPE THE NUMBER OF
+THE SQUARE YOU ARE MOVING FROM, FOLLOWED BY THE NUMBER
+OF THE SQUARE YOU WILL MOVE TO.  THE NUMBERS MUST BE
+SEPERATED BY A COMMA.
+
+THE COMPUTER STARTS A SERIES OF GAMES KNOWING ONLY WHEN
+THE GAME IS WON (A DRAW IS IMPOSSIBLE) AND HOW TO MOVE.
+IT HAS NO STRATEGY AT FIRST AND JUST MOVES RANDOMLY.
+HOWEVER, IT LEARNS FROM EACH GAME.  THUS, WINNING BECOMES
+MORE AND MORE DIFFICULT.  ALSO, TO HELP OFFSET YOUR
+INITIAL ADVANTAGE, YOU WILL NOT BE TOLD HOW TO WIN THE
+GAME BUT MUST LEARN THIS BY PLAYING.
+
+THE NUMBERING OF THE BOARD IS AS FOLLOWS:
+         123
+         456
+         789
+
+FOR EXAMPLE, TO MOVE YOUR RIGHTMOST PAWN FORWARD,
+YOU WOULD TYPE 9,6 IN RESPONSE TO THE QUESTION
+'YOUR MOVE ?'.  SINCE I'M A GOOD SPORT, YOU'LL ALWAYS
+GO FIRST.
+
+
+         X
+         X
+         X
+         .
+         .
+         .
+         O
+         O
+         O
+
+YOUR MOVE? 1
+?Redo from start
+? YES
+?Redo from start
+? N
+?Redo from start
+? 50
+?Redo from start
+? HELLO
+?Redo from start
+? 0
+?Redo from start
+? Y
+?Redo from start
+? YES
+?Redo from start
+? 1,1
+ILLEGAL MOVE.
+YOUR MOVE? 7
+?Redo from start
+? HELLO
+?Redo from start
+? 20
+?Redo from start
+? 5
+?Redo from start
+? Y
+?Redo from start
+? 100
+?Redo from start
+? 20
+?Redo from start
+? 3
+?Redo from start
+? 1,1
+ILLEGAL MOVE.
+YOUR MOVE? 10
+?Redo from start
+? N
+?Redo from start
+? 
+?Redo from start
+? 10
+?Redo from start
+? 
+?Redo from start
+? Y
+?Redo from start
+? SYSTEM
+?Redo from start
+? 
