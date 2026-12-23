@@ -28,6 +28,15 @@ from a real GW-BASIC 3.23 exists yet, so items marked **open** may change when o
 | 14 | `& H1F` is hex | `NTSNGT` uses CHRGTR | octal 0, then text | **open** |
 | 15 | TIMER, ERDEV, CHDIR, MKDIR, RMDIR, SHELL, ENVIRON, VIEW, WINDOW, PMAP and PALETTE have slots in `STMDSX` but no spelling in the 1983 tables. PCOPY, LOCK, UNLOCK and EXTERR are not in the source at all | `RESLSX` | present | added, token values confirmed by the oracle |
 
+## Program store (GWMAIN.ASM, GWLIST.ASM)
+
+| # | Behavior | Reference | Oracle | Status |
+|---|---|---|---|---|
+| 16 | `DELETE n-` deletes to the end. The source looks for line 65530 and fails | `DELETE`, `SCNLIN` | works | follows the oracle and the 3.x manual |
+| 17 | `DELETE a-b` needs line b to exist | `FCERRG` | b may be missing | **open** |
+| 18 | Line references are never turned into pointers (`PTRCON`) inside the program. Only a PEEK of a running program could tell | `SCCLIN`, `SCCPTR` | not compared | deliberate |
+| 19 | RENUM ignores bytes inside strings and remarks. The source scans them too, so a control character there can be taken for a line number | `SCNPGM` | not compared | deliberate |
+
 ## How it was checked
 
 - `tools/oracle/compare_crunch.py`: about 12,000 lines. Every difference is listed above or is
