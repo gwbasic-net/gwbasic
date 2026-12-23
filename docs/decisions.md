@@ -50,6 +50,10 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 18 | ASCII programs may have lines that end with LF alone, as Mac editors write them | `INCHR` expects CR |
 | 19 | A POKE that destroys BASIC's own pointers can end gwbasic. The original hangs | |
 | 11 | Statements that are not there yet stop with error 73, "Advanced Feature" | |
+| 20 | Music runs at 3.23's speed, 3% slower than the source says: 1.5 ticks per 2.5 ms unit, rounded down, 32 ticks to a DOS clock tick. Measured with TIMER. In DOSBox the recorded sound is another 0.5% slower, taken to be the emulator's | `PLYNU3`, comment at `PPAUS2` |
+| 21 | PLAY has `<` and `>`, which stay within octaves 0 to 6. From 3.23, not in the source | `PLYTAB` |
+| 22 | PLAY(n) is the number of notes that have not started. In 3.23 it drifts, up to 16 too high, after foreground and background music are mixed, and can be -1. This is not copied | |
+| 23 | SOUND above 20000 Hz is silent. It still takes its time | |
 
 ## How it was checked, all against 3.23
 
@@ -66,3 +70,6 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 - `tests/files/*.in` are recorded the same way, with the files 3.23 left behind in `NAME.d`. The
   port has to write the same bytes, protected (`SAVE ,P`) files included.
 - 1,500 damaged program files were loaded, listed, saved, renumbered and run. None crashed the port.
+- `compare_sound.py`: two programs of 299 and 209 notes, played by 3.23 and recorded from DOSBox's
+  speaker. Every note agrees in pitch, length and order, except that the recording cut off the end
+  of the last one.

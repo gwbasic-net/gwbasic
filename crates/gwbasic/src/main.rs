@@ -3,7 +3,8 @@
 use gw_core::interp::Interp;
 use gw_core::io::{Clock, Console, DateTime, Typed};
 use gwbasic::hostfs::HostFs;
-use std::io::{BufRead, Read, Write};
+use gwbasic::sound::Speaker;
+use std::io::{BufRead, IsTerminal, Read, Write};
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -12,13 +13,44 @@ const USAGE: &str = "usage: gwbasic [-r] [program.bas]
   gwbasic prog.bas     run the program, then go interactive
   gwbasic -r prog.bas  run the program and exit";
 
-/// Plain standard input and output, until the full-screen editor is there.
-struct Stdio;
+/// Plain standard input and output, until the full-screen editor is there. On a terminal
+/// CLS and LOCATE work through escape sequences.
+struct Stdio {
+    terminal: bool,
+    row: u16,
+    column: u16,
+    width: u16,
+}
+
+impl Stdio {
+    fn new() -> Self {
+        Stdio {
+            terminal: std::io::stdout().is_terminal(),
+            row: 1,
+            column: 1,
+            width: 80,
+        }
+    }
+    fn control(&self, sequence: &str) {
+        if self.terminal {
+            print!("\x1b[{sequence}");
+            let _ = std::io::stdout().flush();
+        }
+    }
+}
 
 impl Console for Stdio {
     fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.column += u16::from(b >= 32);
+            if matches!(b, 10 | 13) || self.column > self.width {
+                self.column = 1;
+                self.row = (self.row + 1).min(24);
+            }
+        }
         let text: String = bytes
             .iter()
+            .filter(|b| **b != 7)
             .map(|&b| if b == 13 { '\n' } else { char::from(b) })
             .collect();
         let mut out = std::io::stdout().lock();
@@ -38,6 +70,8 @@ impl Console for Stdio {
                 while matches!(line.last(), Some(b'\n' | b'\r')) {
                     line.pop();
                 }
+                self.column = 1;
+                self.row = (self.row + 1).min(24);
                 Typed::Line(line)
             }
         }
@@ -49,6 +83,24 @@ impl Console for Stdio {
         let mut b = [0];
         std::io::stdin().lock().read_exact(&mut b).ok()?;
         Some(if b[0] == b'\n' { 13 } else { b[0] })
+    }
+    fn clear(&mut self) {
+        self.control("2J");
+        self.locate(1, 1);
+    }
+    fn row(&self) -> u16 {
+        self.row
+    }
+    fn set_width(&mut self, columns: u8) {
+        self.width = columns.into();
+        self.clear();
+    }
+    fn locate(&mut self, row: u16, column: u16) {
+        (self.row, self.column) = (row, column);
+        self.control(&format!("{row};{column}H"));
+    }
+    fn show_cursor(&mut self, on: bool) {
+        self.control(if on { "?25h" } else { "?25l" });
     }
 }
 
@@ -103,10 +155,11 @@ fn start(run_only: bool, file: Option<String>) -> ExitCode {
     let here = std::env::current_dir().unwrap_or_else(|_| ".".into());
     let clock = System { shift: 0 };
     let mut basic = Interp::new(
-        Box::new(Stdio),
+        Box::new(Stdio::new()),
         Box::new(clock),
         Box::new(HostFs::new(here)),
     );
+    basic.sound = Box::new(Speaker::system());
     if let Some(file) = file {
         let loaded = std::fs::read(&file)
             .map_err(|e| e.to_string())
@@ -123,6 +176,8 @@ fn start(run_only: bool, file: Option<String>) -> ExitCode {
             if failed {
                 println!();
             }
+            // Let the music end.
+            basic.sound.finish();
             return ExitCode::from(u8::from(failed));
         }
         if !stay {

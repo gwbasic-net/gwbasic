@@ -47,6 +47,10 @@ impl Interp {
             }
             return;
         }
+        // CBEEP. Ctrl-Break is seen before the next statement.
+        for _ in s.iter().filter(|c| **c == 7 && to == Out::Screen) {
+            let _ = self.beep();
+        }
         let dev = self.dev();
         for &c in s {
             match c {

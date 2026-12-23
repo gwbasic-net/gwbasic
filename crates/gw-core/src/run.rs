@@ -159,10 +159,10 @@ impl Interp {
                 self.screen.pos = 0;
                 Ok(())
             }
-            t::BEEP => {
-                self.out(&[7]);
-                Ok(())
-            }
+            t::BEEP => self.beep(),
+            t::SOUND => self.sound_statement(),
+            t::LOCATE => self.locate(),
+            t::KEY => self.key_statement(),
             t::OPEN => self.open(),
             t::CLOSE => self.close(),
             t::LOAD => self.load_statement(false),
@@ -197,6 +197,8 @@ impl Interp {
                 Ok(())
             }
             0x8C => self.chain(),
+            // PLAY ON, OFF and STOP come with the events.
+            0x93 if !matches!(self.cur(), t::ON | t::OFF | t::STOP) => self.play(),
             0x97..=0x99 => self.directory(s),
             0x8D | 0x8E => self.set_clock(s == 0x8D),
             _ => Err(LATER),
@@ -1094,6 +1096,90 @@ impl Interp {
             self.screen.width = n;
             self.screen.pos = 0;
         }
+        Ok(())
+    }
+
+    /// SCNINT: an optional byte in a list. The comma behind it is used up.
+    fn optional(&mut self) -> R<Option<u8>> {
+        if self.end() || self.accept(b',') {
+            return Ok(None);
+        }
+        let n = self.getbyt()?;
+        if !self.accept(b',') && !self.end() {
+            return Err(ILLEGAL);
+        }
+        Ok(Some(n))
+    }
+
+    /// LOCATE row, column, cursor, start, stop
+    fn locate(&mut self) -> R<()> {
+        // KEY ON keeps the last line for itself.
+        let rows = if self.keys_on { 24 } else { 25 };
+        let row = match self.optional()? {
+            Some(n) if n == 0 || n > rows => return Err(ILLEGAL),
+            Some(n) => n.into(),
+            None => self.con.row(),
+        };
+        let col = match self.optional()? {
+            Some(n) if n == 0 || n > self.screen.width => return Err(ILLEGAL),
+            Some(n) => n,
+            None => self.screen.pos + 1,
+        };
+        let cursor = self.optional()?;
+        let shape = [self.optional()?, self.optional()?];
+        if !self.end() {
+            return Err(SYNTAX);
+        }
+        // CSRATR
+        if cursor > Some(1) || shape.iter().any(|s| *s > Some(31)) {
+            return Err(ILLEGAL);
+        }
+        if let Some(on) = cursor {
+            self.con.show_cursor(on == 1);
+        }
+        self.con.locate(row, col.into());
+        self.screen.pos = col - 1;
+        Ok(())
+    }
+
+    /// KEYS
+    fn key_statement(&mut self) -> R<()> {
+        match self.cur() {
+            // KEY(n) comes with the events.
+            b'(' => return Err(LATER),
+            c @ (t::ON | t::OFF) => {
+                self.keys_on = c == t::ON;
+                self.chrget();
+                return Ok(());
+            }
+            t::LIST => {
+                for n in 0..self.keys.len() {
+                    self.say(&format!("F{} ", n + 1));
+                    let mut text = self.keys[n].clone();
+                    for c in &mut text {
+                        if *c == 13 {
+                            *c = 27;
+                        }
+                    }
+                    self.out(&text);
+                    self.crdo();
+                }
+                self.chrget();
+                return Ok(());
+            }
+            _ => {}
+        }
+        let n = usize::from(self.getbyt()?);
+        if !(1..=self.keys.len()).contains(&n) {
+            return Err(ILLEGAL);
+        }
+        self.expect(b',')?;
+        let v = self.formula()?;
+        let d = self.string(v)?;
+        let mut text = self.mem.str_bytes(d).to_vec();
+        self.mem.free_str(d);
+        text.truncate(15);
+        self.keys[n - 1] = text;
         Ok(())
     }
 

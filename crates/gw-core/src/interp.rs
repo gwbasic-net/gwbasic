@@ -5,9 +5,10 @@
 use crate::crunch::{crunch, linget};
 use crate::error::BasicError;
 use crate::files::Open;
-use crate::io::{Clock, Console, FileSystem, Typed};
+use crate::io::{Clock, Console, FileSystem, Silent, Sound, Typed};
 use crate::list::{list, token_len};
 use crate::mbf::{Ev, Event, MathError, Num, Rnd};
+use crate::play::Music;
 use crate::program::{Find, Memory, TXTTAB};
 use crate::tokens as t;
 use crate::vars::{KBUF, SNG};
@@ -124,6 +125,9 @@ pub struct Interp {
     pub con: Box<dyn Console>,
     pub clock: Box<dyn Clock>,
     pub fs: Box<dyn FileSystem>,
+    /// Silent until the host puts a speaker here.
+    pub sound: Box<dyn Sound>,
+    pub(crate) music: Music,
     /// Text pointer: address of the current character or token.
     pub(crate) tp: u16,
     pub(crate) curlin: u16,
@@ -169,9 +173,27 @@ pub struct Interp {
     pub lpt: Vec<u8>,
     /// DEF SEG. None is BASIC's own segment.
     pub(crate) segment: Option<u16>,
+    /// STRTAB: what the function keys type.
+    pub(crate) keys: [Vec<u8>; 10],
+    /// KEYSW: the last screen line shows them.
+    pub(crate) keys_on: bool,
     /// Line to offer for editing with the next prompt.
     pub(crate) edit: Option<u16>,
 }
+
+/// What the function keys type at the start.
+const KEYS: [&[u8]; 10] = [
+    b"LIST ",
+    b"RUN\r",
+    b"LOAD\"",
+    b"SAVE\"",
+    b"CONT\r",
+    b",\"LPT1:\"\r",
+    b"TRON\r",
+    b"TROFF\r",
+    b"KEY ",
+    b"SCREEN 0,0,0\r",
+];
 
 impl Interp {
     pub fn new(con: Box<dyn Console>, clock: Box<dyn Clock>, fs: Box<dyn FileSystem>) -> Self {
@@ -181,6 +203,8 @@ impl Interp {
             con,
             clock,
             fs,
+            sound: Box::new(Silent),
+            music: Music::START,
             tp: 0,
             curlin: DIRECT,
             savtxt: 0,
@@ -214,6 +238,8 @@ impl Interp {
             protected: false,
             lpt: Vec::new(),
             segment: None,
+            keys: KEYS.map(|k| k.to_vec()),
+            keys_on: true,
             edit: None,
         };
         i.clearc();
@@ -342,6 +368,7 @@ impl Interp {
             self.close_all();
         }
         self.output = Out::Screen;
+        self.reset_music();
     }
 
     // ---- errors ----

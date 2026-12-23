@@ -6,6 +6,7 @@ pub mod interp;
 pub mod io;
 pub mod list;
 pub mod mbf;
+mod play;
 mod print;
 pub mod program;
 mod run;

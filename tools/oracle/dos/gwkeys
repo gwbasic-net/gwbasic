@@ -3,6 +3,8 @@
 # usage: gwkeys <input.txt> [work dir]
 # The work dir is drive C: and keeps any files the session writes. SCREEN.BIN there is the
 # final text screen (mode, columns, cursor column, cursor row, then char/attribute pairs).
+# AUDIO=1 records the speaker in audio.raw there, for compare_sound.py; the music then has to end
+# before the time limit.
 # GWARGS: command line for GWBASIC. T: time limit in seconds.
 #
 # Needs GWDOS, a folder with dosbox, its libraries in lib/, and c/ holding GWBASIC.EXE (yours,
@@ -20,7 +22,7 @@ memsize=16
 core=normal
 cycles=max
 [mixer]
-nosound=true
+$([ -n "$AUDIO" ] && printf 'nosound=false\nrate=44100\nblocksize=1024\nprebuffer=40\n[speaker]\npcspeaker=true\npcrate=44100\n[sblaster]\nsbtype=none\n[gus]\ngus=false' || echo nosound=true)
 [autoexec]
 mount c "$W"
 mount d "$R/c" -ro
@@ -30,7 +32,8 @@ d:\\GWBASIC.EXE $GWARGS >OUT.TXT
 d:\\DUMP.COM
 exit
 C
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy LD_LIBRARY_PATH=$R/lib \
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=$([ -n "$AUDIO" ] && echo disk || echo dummy) \
+  SDL_DISKAUDIOFILE=$W/audio.raw LD_LIBRARY_PATH=$R/lib \
   timeout -k 2 "${T:-25}" "$R/dosbox" -conf "$W/db.conf" -noconsole >"$W/dosbox.log" 2>&1
 rc=$?
 tr -d '\r\377' < "$W/OUT.TXT"

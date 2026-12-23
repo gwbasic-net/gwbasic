@@ -15,7 +15,9 @@ Working: the core interpreter (phase 1) and files (phase 2): OPEN in all modes a
 sequential and random files, FIELD, LSET, RSET, LOAD, SAVE (tokenized, `,A` and `,P`), MERGE, CHAIN,
 COMMON, FILES, KILL, NAME, MKDIR, CHDIR and RMDIR.
 
-Not there yet: the full-screen editor, graphics, sound and events, BSAVE and BLOAD. These stop with
+PLAY, SOUND, BEEP, PLAY(n), LOCATE and KEY work too, with sound on macOS. Elsewhere the music only takes its time.
+
+Not there yet: the full-screen editor, COLOR, graphics, events (ON PLAY, KEY(n)), BSAVE and BLOAD. These stop with
 "Advanced Feature". EDIT shows the line but cannot edit it. At most three files can be open and
 records are at most 128 bytes, as in GW-BASIC started without /F and /S.
 

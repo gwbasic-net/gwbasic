@@ -474,7 +474,7 @@ impl Interp {
         Ok(self.mem.element(a, name.ty, &index)?)
     }
 
-    fn variable(&mut self) -> R<Val> {
+    pub(crate) fn variable(&mut self) -> R<Val> {
         let (ty, addr) = self.ptrget_old()?;
         Ok(match addr {
             Some(addr) => self.load(Var { ty, addr }),
@@ -768,6 +768,7 @@ impl Interp {
                 let n = mbf::fin(text.as_bytes(), 0, false, &mut ev).num;
                 return Ok(Val::N(Num::Sng(n.to_s(&mut ev))));
             }
+            0x93 => return self.play_function(),
             _ => return Err(LATER),
         };
         self.chrget();

@@ -1,5 +1,6 @@
 //! A console that types a session from a file and records what is shown, the way
 //! tools/oracle/dos/gwkeys does with the real GW-BASIC.
+#![allow(dead_code)]
 use gw_core::interp::Interp;
 use gw_core::io::{Clock, Console, DateTime, FileSystem, Typed};
 use std::cell::RefCell;
@@ -79,8 +80,9 @@ impl Clock for Fixed {
     }
 }
 
-/// Type `input` line by line at the "Ok" prompt. Returns the screen output.
-pub fn session(input: &str, fs: Box<dyn FileSystem>) -> String {
+type Shown = Rc<RefCell<Vec<u8>>>;
+
+fn start(input: &str, fs: Box<dyn FileSystem>) -> (Interp, Shown) {
     let shown = Rc::new(RefCell::new(Vec::new()));
     let con = Script {
         keys: input.replace('\n', "\r").into_bytes(),
@@ -98,8 +100,20 @@ pub fn session(input: &str, fs: Box<dyn FileSystem>) -> String {
         second: 58,
         hundredth: 50,
     });
-    Interp::new(Box::new(con), Box::new(clock), fs).repl();
+    let basic = Interp::new(Box::new(con), Box::new(clock), fs);
+    (basic, shown)
+}
+
+/// Type `input` line by line at the "Ok" prompt. Returns the screen output.
+pub fn session(input: &str, fs: Box<dyn FileSystem>) -> String {
+    let (mut basic, shown) = start(input, fs);
+    basic.repl();
     let bytes = shown.borrow().clone();
     // Code page 437 above 127 is not needed yet.
     bytes.iter().map(|&b| char::from(b)).collect()
+}
+
+/// An interpreter to call directly.
+pub fn interp() -> Interp {
+    start("", Box::new(gw_core::io::NoFiles)).0
 }

@@ -1,0 +1,259 @@
+Ok
+PLAY "H"
+Illegal function call
+Ok
+PLAY "C;D"
+Ok
+PLAY "C,D"
+Illegal function call
+Ok
+PLAY "L"
+Illegal function call
+Ok
+PLAY "L0"
+Illegal function call
+Ok
+PLAY "L65"
+Illegal function call
+Ok
+PLAY "L64C"
+Ok
+PLAY "T31"
+Illegal function call
+Ok
+PLAY "T"
+Illegal function call
+Ok
+PLAY "T256"
+Illegal function call
+Ok
+PLAY "O7"
+Illegal function call
+Ok
+PLAY "O"
+Illegal function call
+Ok
+PLAY "N85"
+Illegal function call
+Ok
+PLAY "N"
+Illegal function call
+Ok
+PLAY "P"
+Illegal function call
+Ok
+PLAY "P65"
+Illegal function call
+Ok
+PLAY "P0"
+Ok
+PLAY "C-"
+Illegal function call
+Ok
+PLAY "B#"
+Illegal function call
+Ok
+PLAY "E#"
+Illegal function call
+Ok
+PLAY "F-"
+Illegal function call
+Ok
+PLAY "C65"
+Illegal function call
+Ok
+PLAY "MX"
+Illegal function call
+Ok
+PLAY "M"
+Illegal function call
+Ok
+PLAY "o6>c<<<<<<<<<<c"
+Ok
+PLAY "L=A;C"
+Illegal function call
+Ok
+A=8:PLAY "L=A;C"
+Ok
+B$="CD":PLAY "XB$;E"
+Ok
+PLAY "XB$"
+Illegal function call
+Ok
+PLAY "XZ$;C"
+Ok
+PLAY "X"+VARPTR$(B$)+"C"
+Ok
+PLAY "L="+VARPTR$(A)+"C"
+Ok
+A$="":PLAY A$
+Ok
+PLAY
+Missing operand
+Ok
+PLAY 5
+Type mismatch
+Ok
+PLAY "L4096C"
+Illegal function call
+Ok
+PLAY "L70000"
+Illegal function call
+Ok
+PLAY "L257C"
+Ok
+PLAY "T=A;"
+Illegal function call
+Ok
+PLAY "N-1"
+Illegal function call
+Ok
+PLAY "C...................."
+Ok
+PLAY "L+8 C8."
+Ok
+PLAY "[C]"
+Illegal function call
+Ok
+PLAY "C;;;D; ;E"
+Illegal function call
+Ok
+PLAY "l8 c d"
+Ok
+PLAY "C"+CHR$(9)+"D"
+Illegal function call
+Ok
+SOUND 36,1
+Illegal function call
+Ok
+SOUND 440
+Syntax error
+Ok
+SOUND 440,65536
+Illegal function call
+Ok
+SOUND 440,0
+Ok
+SOUND 40000,1
+Overflow
+Ok
+SOUND 32768,1
+Overflow
+Ok
+SOUND -1,1
+Illegal function call
+Ok
+SOUND 440,.01
+Ok
+SOUND 440,1,2
+Syntax error
+Ok
+PRINT PLAY(0),PLAY(1)
+ 0             0 
+Ok
+PRINT PLAY(300)
+Illegal function call
+Ok
+DIM A$(6):A$(1)="CD":I=1:PLAY "XA$(1);XA$(I);"
+Ok
+PLAY "XA$(I+1);"
+Syntax error
+Ok
+A=4:DIM L(3):L(2)=8:PLAY "L=L(2);C"
+Ok
+PLAY "XA$( 1 );C"
+Ok
+PLAY "X A$(1) ;C"
+Ok
+PLAY "XA;C"
+Type mismatch
+Ok
+PLAY "L=A$(1);C"
+Type mismatch
+Ok
+PLAY "XAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$;C"
+Illegal function call
+Ok
+B$="XB$;":PLAY B$
+Out of memory
+Ok
+A%=8:PLAY "L=A%;C":A#=16.5:PLAY "L=A#;C"
+Ok
+PLAY "L=40000;C"
+Illegal function call
+Ok
+PLAY "L=8;C"
+Illegal function call
+Ok
+PLAY "L-=A;C"
+Illegal function call
+Ok
+A=-8:PLAY "L-=A;C"
+Ok
+PLAY "C=A;D"
+Illegal function call
+Ok
+PLAY "C-4D+.E#"
+Illegal function call
+Ok
+PLAY "N44C4"
+Ok
+PLAY "N44.C4"
+Ok
+PLAY "P4.C4"
+Ok
+PLAY "xa$(1);c"
+Ok
+PLAY "C","D"
+Syntax error
+Ok
+PLAY "C":PRINT 1:PLAY "H":PRINT 2
+ 1 
+Illegal function call
+Ok
+PLAY "O4 > N0 C< C O=A;C"
+Illegal function call
+Ok
+PRINT PLAY(-1)
+Illegal function call
+Ok
+PLAY MID$("CDE",2)
+Ok
+PLAY "P=A;":A=4:PLAY "P=A;"
+Illegal function call
+Ok
+PLAY "X"+"A$(1);"+"X";
+Illegal function call
+Ok
+SOUND 440 1
+Syntax error
+Ok
+SOUND
+Missing operand
+Ok
+SOUND "A",1
+Type mismatch
+Ok
+SOUND 440,"A"
+Type mismatch
+Ok
+SOUND 440.5,1
+Ok
+BEEP 1
+Syntax error
+Ok
+KEY 5
+Syntax error
+Ok
+KEY 0,"a"
+Illegal function call
+Ok
+KEY 11,"a"
+Illegal function call
+Ok
+KEY 1 "a"
+Syntax error
+Ok
+KEY
+Missing operand
+Ok

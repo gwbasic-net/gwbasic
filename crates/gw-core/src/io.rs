@@ -11,7 +11,7 @@ pub enum Typed {
 }
 
 /// Text in and out. Bytes are code page 437; 10 and 13 move to the start of the next
-/// line and 7 is the bell.
+/// line.
 pub trait Console {
     /// After the last column the cursor is at the start of the next line at once.
     fn write(&mut self, bytes: &[u8]);
@@ -32,6 +32,49 @@ pub trait Console {
         1
     }
     fn set_width(&mut self, _columns: u8) {}
+    /// Move the cursor; row and column count from 1.
+    fn locate(&mut self, _row: u16, _column: u16) {}
+    fn show_cursor(&mut self, _on: bool) {}
+}
+
+/// One entry of the music queue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tone {
+    /// Hertz. 0 is a pause.
+    pub freq: u16,
+    /// Length in units of 2.5 ms.
+    pub units: u16,
+}
+
+/// The speaker. Tones follow each other without a gap.
+pub trait Sound {
+    /// Add a tone behind the others.
+    fn queue(&mut self, tone: Tone);
+    /// Tones that have not started yet.
+    fn pending(&self) -> usize;
+    /// The same without pauses.
+    fn notes(&self) -> usize;
+    /// Sleep until the next tone starts, or for a moment.
+    fn wait(&mut self);
+    /// Silence, and forget what is queued.
+    fn stop(&mut self);
+    /// Wait until everything has been heard.
+    fn finish(&mut self) {}
+}
+
+/// No speaker: every tone is over at once.
+pub struct Silent;
+
+impl Sound for Silent {
+    fn queue(&mut self, _: Tone) {}
+    fn pending(&self) -> usize {
+        0
+    }
+    fn notes(&self) -> usize {
+        0
+    }
+    fn wait(&mut self) {}
+    fn stop(&mut self) {}
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
