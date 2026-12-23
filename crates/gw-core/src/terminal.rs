@@ -249,9 +249,15 @@ impl<D: Display> Terminal<D> {
     fn show_keys(&mut self) {
         let mut row = Vec::new();
         if self.keys_on {
-            let normal = self.screen.attr;
+            // The EGA's graphics modes have them in white, whatever COLOR says.
+            let ega = self.screen.canvas.as_ref().is_some_and(|c| c.is_ega());
+            let normal = if ega { 15 } else { self.screen.attr };
             // Measured on 3.23. XFGBG in the source swaps the two colors.
-            let swapped = if normal & 0x70 == 0 { 0x70 } else { 7 };
+            let swapped = match normal & 0x70 {
+                _ if ega => normal,
+                0 => 0x70,
+                _ => 7,
+            };
             for n in 0..usize::from(self.screen.width() / 8) {
                 let digit = b'0' + ((n + 1) % 10) as u8;
                 row.push(Cell {
@@ -519,11 +525,19 @@ impl<D: Display> Console for Terminal<D> {
             }) = byte;
         }
     }
+    fn plane(&self, offset: u16) -> u8 {
+        let c = self.screen.canvas.as_ref();
+        c.map_or(0, |c| c.peek_plane(offset))
+    }
     fn canvas(&mut self) -> Option<&mut Canvas> {
         self.screen.canvas.as_mut()
     }
     fn set_graphics(&mut self, mode: u8) {
         self.screen.canvas = (mode > 0).then(|| Canvas::new(mode));
+        if mode > 2 {
+            self.pages = Default::default();
+            self.screen.attr = 15;
+        }
         self.show_keys();
     }
     fn set_pages(&mut self, active: u8, visible: u8) {
@@ -534,6 +548,9 @@ impl<D: Display> Console for Terminal<D> {
             self.screen.swap_cells(&mut self.pages[usize::from(active)]);
         }
         (self.active, self.visible) = (active, visible);
+        if let Some(c) = &mut self.screen.canvas {
+            c.set_pages(active, visible);
+        }
         self.show_keys();
     }
     fn set_rows(&mut self, top: u8, bottom: u8) {
@@ -544,6 +561,9 @@ impl<D: Display> Console for Terminal<D> {
     }
     fn copy_page(&mut self, from: u8, to: u8) {
         self.fill_pages();
+        if let Some(c) = &mut self.screen.canvas {
+            c.copy_page(from, to);
+        }
         let cells = if from == self.active {
             self.screen.cells().to_vec()
         } else {

@@ -73,6 +73,10 @@ pub trait Console {
         0
     }
     fn set_video(&mut self, _offset: u16, _byte: u8) {}
+    /// A byte of the EGA's memory at A000h, of the plane that is to be read.
+    fn plane(&self, _offset: u16) -> u8 {
+        0
+    }
     /// The picture, in the graphics modes.
     fn canvas(&mut self) -> Option<&mut Canvas> {
         None

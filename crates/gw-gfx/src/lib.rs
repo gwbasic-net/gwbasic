@@ -1,4 +1,4 @@
-//! The window for SCREEN 1 and SCREEN 2.
+//! The window for the graphics modes.
 //!
 //! macOS wants windows on the main thread, so BASIC runs on another one and leaves its picture
 //! here. Nothing of the window system is touched before the first picture.

@@ -32,7 +32,7 @@ def record(name):
         pictures = sorted((p for p in work.glob("P[0-9]*.BAS")), key=lambda p: int(p.stem[1:]))
         for p in pictures:
             # Without the header, which is 7 bytes, and the end mark
-            out += b"%s %08x\n" % (p.stem.encode(), zlib.crc32(p.read_bytes()[7:7 + 16384]))
+            out += b"%s %08x\n" % (p.stem.encode(), zlib.crc32(p.read_bytes()[7:-1]))
     (tests / f"{name}.out").write_bytes(out)
     return f"{name}: {len(pictures)} pictures, {out.count(10)} lines"
 

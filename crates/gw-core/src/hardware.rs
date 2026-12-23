@@ -28,16 +28,46 @@ impl Interp {
 
     /// OUT port, byte and WAIT port, mask [, invert]
     pub(crate) fn port_statement(&mut self, wait: bool) -> R<()> {
-        self.getadr()?;
+        let port = self.getadr()?;
         self.expect(b',')?;
-        self.getbyt()?;
+        let byte = self.getbyt()?;
         if wait && self.accept(b',') {
             self.getbyt()?;
         }
         if !self.end() {
             return Err(SYNTAX);
         }
+        if !wait && self.ega_port(port, byte) {
+            return Ok(());
+        }
         Err(self.needs_pc(if wait { "WAIT" } else { "OUT" }))
+    }
+
+    /// The two registers of an EGA that programs need to get at its planes with POKE, BLOAD
+    /// and BSAVE. In SCREEN 7 to 9 only.
+    fn ega_port(&mut self, port: u16, byte: u8) -> bool {
+        let Some(c) = self.con.canvas().filter(|c| c.is_ega()) else {
+            return false;
+        };
+        match (port, self.ega_index) {
+            (0x3C4, _) => self.ega_index.0 = byte,
+            (0x3CE, _) => self.ega_index.1 = byte,
+            (0x3C5, (2, _)) => c.write_planes = byte & 15,
+            (0x3CF, (_, 4)) => c.read_plane = byte & 3,
+            _ => return false,
+        }
+        true
+    }
+
+    /// INP of the same.
+    fn ega_value(&mut self, port: u16) -> Option<u8> {
+        let c = self.con.canvas().filter(|c| c.is_ega())?;
+        match (port, self.ega_index) {
+            (0x3C4, (i, _)) | (0x3CE, (_, i)) => Some(i),
+            (0x3C5, (2, _)) => Some(c.write_planes),
+            (0x3CF, (_, 4)) => Some(c.read_plane),
+            _ => None,
+        }
     }
 
     /// CALL variable [(variable, ...)]
@@ -85,8 +115,11 @@ impl Interp {
     /// INP(port), PEN(n), STICK(n) and STRIG(n)
     pub(crate) fn device_function(&mut self, f: u8, v: Val) -> R<Num> {
         if f == 0x90 {
-            self.address(v)?;
-            return Err(self.needs_pc("INP"));
+            let port = self.address(v)?;
+            return match self.ega_value(port) {
+                Some(n) => Ok(Num::Int(n.into())),
+                None => Err(self.needs_pc("INP")),
+            };
         }
         let n = self.byte_of(v)?;
         let most = match f {
@@ -109,11 +142,7 @@ impl Interp {
         if !self.end() {
             return Err(SYNTAX);
         }
-        let pages = match (self.graphics.mode, self.screen.width) {
-            (0, 40) => 8,
-            (0, _) => 4,
-            _ => 1,
-        };
+        let pages = crate::canvas::pages(self.graphics.mode, self.screen.width);
         if from >= pages || to >= pages {
             return Err(ILLEGAL);
         }

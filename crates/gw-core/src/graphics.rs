@@ -44,8 +44,10 @@ struct Window {
 /// What the drawing statements remember.
 #[derive(Debug, Clone)]
 pub(crate) struct Graphics {
-    /// 0, 1 or 2, from SCREEN.
+    /// 0, 1, 2, 7, 8 or 9, from SCREEN.
     pub mode: u8,
+    /// COLOR's foreground in SCREEN 7 to 9.
+    pub ink: u8,
     /// VIEW: left, top, right, bottom, in screen points.
     view: (i16, i16, i16, i16),
     viewing: bool,
@@ -79,6 +81,7 @@ impl Default for Graphics {
     fn default() -> Self {
         Graphics {
             mode: 0,
+            ink: 15,
             view: (0, 0, 0, 0),
             viewing: false,
             relative: false,
@@ -151,14 +154,23 @@ impl Graphics {
         }
     }
 
+    /// The whole screen as a VIEW.
+    fn whole(&self) -> (i16, i16, i16, i16) {
+        match self.mode {
+            1 | 7 => (0, 0, 319, 199),
+            9 => (0, 0, 639, 349),
+            _ => (0, 0, 639, 199),
+        }
+    }
+
     /// The axes of the window.
     fn axes(&self) -> Option<(Axis, Axis)> {
         let w = self.window?;
-        let (x1, y1, x2, y2) = match (self.relative, self.mode) {
-            (true, _) => self.view,
+        let (x1, y1, x2, y2) = if self.relative {
+            self.view
+        } else {
             // VIEW SCREEN only cuts off, the window is spread over the whole screen.
-            (_, 1) => (0, 0, 319, 199),
-            _ => (0, 0, 639, 199),
+            self.whole()
         };
         let x = Axis {
             low: w.low.0,
@@ -248,9 +260,21 @@ impl Graphics {
         }
         let p = match self.relative || !self.viewing {
             true => ((x2 - x1 + 1) / 2, (y2 - y1 + 1) / 2),
-            false => (if self.mode == 1 { 160 } else { 320 }, 100),
+            false => {
+                let (_, _, x, y) = self.whole();
+                ((x + 1) / 2, (y + 1) / 2)
+            }
         };
         self.set_at(p);
+    }
+}
+
+/// Bits of a point next to each other, and planes with the others, in GET's arrays.
+fn layout(c: &Canvas) -> (u16, u16) {
+    if c.is_ega() {
+        (1, 4)
+    } else {
+        (c.bits.into(), 1)
     }
 }
 
@@ -270,15 +294,24 @@ impl Tile {
             unsure: vec![false],
         }
     }
-    fn new(bytes: &[u8], background: u8, bits: u8) -> Self {
-        let points = |b: &u8| {
+    /// A byte for each row, or one for each of the 4 planes.
+    fn new(bytes: &[u8], background: &[u8], bits: u8) -> Self {
+        let planes = if bits == 4 { 4 } else { 1 };
+        let bits = if bits == 4 { 1 } else { bits };
+        let row = |b: &[u8]| -> Vec<u8> {
             (1..=8 / bits)
-                .map(|n| b >> (8 - n * bits) & ((1 << bits) - 1))
+                .map(|n| {
+                    (0..).zip(b).fold(0, |color, (plane, b)| {
+                        color | (b >> (8 - n * bits) & ((1 << bits) - 1)) << plane
+                    })
+                })
                 .collect()
         };
+        let rows: Vec<_> = bytes.chunks(planes).map(row).collect();
+        let background = row(&background[..planes.min(background.len())]);
         Tile {
-            rows: bytes.iter().map(points).collect(),
-            unsure: bytes.iter().map(|b| *b == background).collect(),
+            unsure: rows.iter().map(|r| *r == background).collect(),
+            rows,
         }
     }
     fn color(&self, x: u16, y: u16) -> u8 {
@@ -325,11 +358,11 @@ impl Interp {
 
     /// GRPRST, and the whole screen as VIEW.
     pub(crate) fn reset_graphics(&mut self) {
-        let mode = self.graphics.mode;
         self.graphics = Graphics {
-            mode,
-            view: (0, 0, if mode == 1 { 319 } else { 639 }, 199),
-            color: if mode == 1 { 3 } else { 1 },
+            mode: self.graphics.mode,
+            ink: self.graphics.ink,
+            view: self.graphics.whole(),
+            color: self.foreground(),
             ..Graphics::default()
         };
         self.graphics.center();
@@ -437,10 +470,10 @@ impl Interp {
     }
 
     fn foreground(&self) -> u8 {
-        if self.graphics.mode == 1 {
-            3
-        } else {
-            1
+        match self.graphics.mode {
+            1 => 3,
+            7..=9 => self.graphics.ink,
+            _ => 1,
         }
     }
 
@@ -490,6 +523,8 @@ impl Interp {
         let place = self.graphics.place(p);
         let canvas = self.canvas()?;
         let color = place.map_or(-1, |(x, y)| canvas.get(x, y).into());
+        canvas.all_planes();
+        canvas.read_plane = 0;
         Ok(Val::N(Num::Int(color)))
     }
 
@@ -623,10 +658,10 @@ impl Interp {
 
     /// GTASPC: the aspect ratio in 256ths.
     fn aspect(&self) -> u16 {
-        if self.graphics.mode == 1 {
-            213
-        } else {
-            107
+        match self.graphics.mode {
+            1 | 7 => 213,
+            9 => 187,
+            _ => 107,
         }
     }
 
@@ -822,7 +857,7 @@ impl Interp {
                 if self.accept(b',') {
                     let v = self.formula()?;
                     let d = self.string(v)?;
-                    background = Some(self.tile_text(d)?[0]);
+                    background = Some(self.tile_text(d)?);
                 }
             }
         }
@@ -830,21 +865,26 @@ impl Interp {
             None => color,
             Some(_) => self.foreground(),
         });
+        self.canvas()?.all_planes();
         self.graphics.color = color;
         let Some(start) = self.graphics.place(start) else {
             // Outside the VIEW, but not of the screen, there is nothing to paint.
             let (x, y) = start;
             let canvas = self.canvas()?;
-            let seen = (0..canvas.width as i16).contains(&x) && (0..200).contains(&y);
+            let seen = canvas.is_ega()
+                || (0..canvas.width as i16).contains(&x) && (0..canvas.height as i16).contains(&y);
             return if seen { Ok(()) } else { Err(ILLEGAL) };
         };
         let tile = match tile {
             None => Tile::plain(color),
-            Some(t) if t.len() > 64 => return Err(ILLEGAL),
-            Some(t) if background.is_some_and(|b| t.iter().all(|c| *c == b)) => {
-                return Err(ILLEGAL)
+            Some(t) if t.len() > 64 && bits < 4 => return Err(ILLEGAL),
+            Some(t) => {
+                let tile = Tile::new(&t, background.as_deref().unwrap_or(&[0]), bits);
+                if background.is_some() && tile.unsure.iter().all(|u| *u) {
+                    return Err(ILLEGAL);
+                }
+                tile
             }
-            Some(t) => Tile::new(&t, background.unwrap_or(0), bits),
         };
         self.fill(start, &tile, border)
     }
@@ -907,7 +947,7 @@ impl Interp {
         self.expect(b',')?;
         let (start, end) = self.array_data()?;
         let canvas = self.con.canvas().ok_or(ILLEGAL)?;
-        let bits = u16::from(canvas.bits);
+        let (bits, planes) = layout(canvas);
         let (width, height) = (x1.abs_diff(x2) + 1, y1.abs_diff(y2) + 1);
         let (left, top) = (x1.min(x2), y1.min(y2));
         let bytes = usize::from((width * bits).div_ceil(8));
@@ -915,13 +955,17 @@ impl Interp {
         data.extend((width * bits).to_le_bytes());
         data.extend(height.to_le_bytes());
         for y in top..top + height {
-            let mut row = vec![0u8; bytes];
-            for x in 0..width {
-                let bit = x * bits;
-                row[usize::from(bit / 8)] |= canvas.get(left + x, y) << (8 - bits - bit % 8);
+            for plane in 0..planes {
+                let mut row = vec![0u8; bytes];
+                for x in 0..width {
+                    let bit = x * bits;
+                    let part = canvas.get(left + x, y) >> plane & ((1 << bits) - 1);
+                    row[usize::from(bit / 8)] |= part << (8 - bits - bit % 8);
+                }
+                data.extend(row);
             }
-            data.extend(row);
         }
+        canvas.all_planes();
         let start = usize::from(start);
         if start + data.len() > usize::from(end) {
             return Err(ILLEGAL);
@@ -941,7 +985,7 @@ impl Interp {
             }
             self.chrget();
         }
-        let bits = u16::from(self.canvas()?.bits);
+        let (bits, planes) = layout(self.canvas()?);
         let (width, height) = (self.mem.word(start) / bits, self.mem.word(start + 2));
         // The far corner has to be in the VIEW.
         let (x1, y1, x2, y2) = self.graphics.view;
@@ -961,8 +1005,10 @@ impl Interp {
         for y in top..top + height {
             for x in 0..width {
                 let bit = x * bits;
-                let byte = self.mem.byte(row.wrapping_add(bit / 8));
-                let new = byte >> (8 - bits - bit % 8) & top_color;
+                let new = (0..planes).fold(0, |color, plane| {
+                    let byte = self.mem.byte(row.wrapping_add(bit / 8 + plane * bytes));
+                    color | (byte >> (8 - bits - bit % 8) & ((1 << bits) - 1)) << plane
+                });
                 let old = canvas.get(left + x, y);
                 let color = match how {
                     t::OR => old | new,
@@ -973,8 +1019,9 @@ impl Interp {
                 };
                 canvas.set(left + x, y, color);
             }
-            row = row.wrapping_add(bytes);
+            row = row.wrapping_add(bytes * planes);
         }
+        canvas.all_planes();
         Ok(())
     }
 
@@ -984,8 +1031,7 @@ impl Interp {
     pub(crate) fn view(&mut self) -> R<()> {
         if self.end() {
             self.canvas()?;
-            let mode = self.graphics.mode;
-            self.graphics.view = (0, 0, if mode == 1 { 319 } else { 639 }, 199);
+            self.graphics.view = self.graphics.whole();
             self.graphics.viewing = false;
             self.graphics.relative = false;
             self.graphics.failed = false;
@@ -1113,16 +1159,15 @@ impl Interp {
 
     /// PALETTE [attribute, color] and PALETTE USING array
     pub(crate) fn palette(&mut self) -> R<()> {
-        let count: u8 = match self.graphics.mode {
-            0 => 16,
-            1 => 4,
-            _ => 2,
+        // Colors of a point, and those to choose from.
+        let (count, colors): (u8, i16) = match self.graphics.mode {
+            1 => (4, 16),
+            2 => (2, 16),
+            9 => (16, 64),
+            _ => (16, 16),
         };
         if self.end() {
-            let mode = self.graphics.mode;
-            if let Some(c) = self.con.canvas() {
-                c.palette = Canvas::new(mode).palette;
-            }
+            self.reset_palette();
             return Ok(());
         }
         if self.accept(t::USING) {
@@ -1137,13 +1182,13 @@ impl Interp {
             if u32::from(v.addr) + u32::from(count) * 2 > u32::from(end) {
                 return Err(ILLEGAL);
             }
-            let colors: Vec<i16> = (0..count)
+            let new: Vec<i16> = (0..count)
                 .map(|n| self.mem.word(v.addr + u16::from(n) * 2) as i16)
                 .collect();
-            if colors.iter().any(|c| !(-1..16).contains(c)) {
+            if new.iter().any(|c| !(-1..colors).contains(c)) {
                 return Err(ILLEGAL);
             }
-            for (n, c) in (0..).zip(colors) {
+            for (n, c) in (0..).zip(new) {
                 self.set_color(n, c);
             }
             return Ok(());
@@ -1152,11 +1197,18 @@ impl Interp {
         self.expect(b',')?;
         let v = self.formula()?;
         let c = self.int(v)?;
-        if n >= count || !(-1..16).contains(&c) {
+        if n >= count || !(-1..colors).contains(&c) {
             return Err(ILLEGAL);
         }
         self.set_color(n, c);
         Ok(())
+    }
+
+    /// The palette as SCREEN has it at first.
+    pub(crate) fn reset_palette(&mut self) {
+        if let Some(c) = self.con.canvas() {
+            c.palette = Canvas::first_palette(c.mode);
+        }
     }
 
     /// One entry of the palette. -1 leaves it, and so does text mode.
@@ -1166,11 +1218,26 @@ impl Interp {
         }
     }
 
-    /// COLOR background, palette in SCREEN 1.
+    /// COLOR background, palette in SCREEN 1, and COLOR foreground, background in 7 to 9.
     pub(crate) fn graphics_color(&mut self) -> R<()> {
+        let mode = self.graphics.mode;
         let new = self.params(3)?;
-        if self.graphics.mode != 1 || new.is_empty() {
+        if mode == 2 || new.is_empty() {
             return Err(ILLEGAL);
+        }
+        if mode > 2 {
+            let colors = if mode == 9 { 64 } else { 16 };
+            if new[0].is_some_and(|c| !(1..16).contains(&c)) || new[1] >= Some(colors) {
+                return Err(ILLEGAL);
+            }
+            if let Some(ink) = new[0] {
+                self.graphics.ink = ink;
+                self.con.set_color(ink);
+            }
+            if let Some(back) = new[1] {
+                self.canvas()?.palette[0] = back;
+            }
+            return Ok(());
         }
         let c = self.canvas()?;
         if let Some(back) = new[0] {
@@ -1179,7 +1246,7 @@ impl Interp {
         if let Some(n) = new[2].or(new[1]) {
             // Less bright than what SCREEN 1 starts with.
             let odd = n & 1;
-            c.palette[1..].copy_from_slice(&[2 + odd, 4 + odd, 6 + odd]);
+            c.palette[1..4].copy_from_slice(&[2 + odd, 4 + odd, 6 + odd]);
         }
         Ok(())
     }

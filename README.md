@@ -24,8 +24,8 @@ All statements and functions of GW-BASIC 3.23 are there, with these limits. "Don
 | LIST, LLIST, EDIT, AUTO, RENUM, DELETE, NEW, RUN, CONT, STOP, TRON, TROFF | done |
 | LOAD, SAVE (also `,A` and `,P`), MERGE, CHAIN, COMMON, OPEN, CLOSE, RESET, INPUT#, PRINT#, WRITE#, FIELD, GET, PUT, LSET, RSET, EOF, LOC, LOF, FILES, KILL, NAME, MKDIR, CHDIR, RMDIR | done; at most 3 files with records up to 128 bytes, as without /F and /S |
 | CLS, COLOR, LOCATE, WIDTH, SCREEN 0 with its pages, PCOPY, VIEW PRINT, KEY, INKEY$, INPUT$, CSRLIN, POS, SCREEN(row,column) | done |
-| SCREEN 1 and 2, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, GET, PUT, VIEW, WINDOW, POINT, PMAP, PALETTE | done, in a window |
-| SCREEN 3 to 10 | "Illegal function call", as on a CGA |
+| SCREEN 1, 2, 7, 8 and 9, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, GET, PUT, VIEW, WINDOW, POINT, PMAP, PALETTE | done, in a window |
+| SCREEN 3 to 6 and 10 | "Illegal function call", as in 3.23 on an EGA with a color monitor |
 | BEEP, SOUND, PLAY, PLAY(n) | done; the sound is for macOS |
 | ON KEY, ON TIMER, ON PLAY, with ON, OFF and STOP | done |
 | DATE$, TIME$, TIMER | done; setting them does not change the Mac's clock |
@@ -35,7 +35,7 @@ All statements and functions of GW-BASIC 3.23 are there, with these limits. "Don
 | PEN, STICK, STRIG, COM, MOTOR, ERDEV, EXTERR, LCOPY, and ON PEN, ON STRIG, ON COM | accepted; there is no such device, so the values are those of a PC without one, and the events never come |
 | IOCTL, LOCK, UNLOCK | the same errors as in 3.23 without such a device and without SHARE |
 | OPEN "COM1:" | not supported |
-| CALL, USR, INP, OUT, WAIT | not supported: "Illegal function call", after a line that says why |
+| CALL, USR, INP, OUT, WAIT | not supported: "Illegal function call", after a line that says why. INP and OUT know the two EGA registers below |
 
 ### Memory
 
@@ -43,11 +43,14 @@ All statements and functions of GW-BASIC 3.23 are there, with these limits. "Don
 |---|---|
 | no DEF SEG, or segment &H1000 | BASIC's 64K, with the program, variables and strings; the places of BASIC's own data are not those of 3.23 |
 | &HB800:0 to &H3FFF | the screen: characters and colors with their pages, or the CGA's picture |
+| &HA000:0 to &HFFFF | the pages of SCREEN 7 to 9, one plane at a time. `OUT &H3CE,4:OUT &H3CF,n` chooses the plane that PEEK and BSAVE read, 0 to 3, and `OUT &H3C4,2:OUT &H3C5,n` those that POKE and BLOAD write: 1, 2, 4 and 8, added up |
 | 0:&H410, &H413 | equipment, 640K of memory |
 | 0:&H41A, &H41C, &H41E to &H43D | the keyboard buffer: its start, its end, the keys. `POKE 1050,PEEK(1052)` empties it, and POKEs can put keys in |
 | 0:&H449, &H44A | screen mode, columns |
 | 0:&H450, &H451 | cursor column and row |
-| 0:&H462, &H463 | active page, port of the display |
+| 0:&H44C | bytes of a page |
+| 0:&H462, &H463 | visible page, port of the display |
+| 0:&H484, &H485 | the last row, from 0, and the height of a character |
 | 0:&H46C to &H46F | the timer, 18.2 ticks a second since midnight |
 | &HF000:&HFFFE | 252, an AT |
 
@@ -87,7 +90,17 @@ key" in the profile's keyboard settings for the Alt keys. SYSTEM leaves gwbasic.
 
 ## Graphics
 
-SCREEN 1 and SCREEN 2 open a window. The keys you type there go to the program, and so do those typed in the terminal.
+The graphics modes open a window:
+
+| | points | colors | pages |
+|---|---|---|---|
+| SCREEN 1 | 320 x 200 | 4 of 16 | 1 |
+| SCREEN 2 | 640 x 200 | 2 of 16 | 1 |
+| SCREEN 7 | 320 x 200 | 16 | 8 |
+| SCREEN 8 | 640 x 200 | 16 | 4 |
+| SCREEN 9 | 640 x 350 | 16 of 64 | 2 |
+
+ The keys you type there go to the program, and so do those typed in the terminal.
 SCREEN 0 closes it. Closing it yourself is the same as Ctrl-C. A program run with `-r` takes the window with it when it ends, so let it
 wait for a key: `A$=INPUT$(1)`.
 

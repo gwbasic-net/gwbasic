@@ -192,6 +192,8 @@ pub struct Interp {
     pub(crate) graphics: Graphics,
     /// VIEW PRINT
     pub(crate) text_rows: Option<(u8, u8)>,
+    /// The registers of an EGA that OUT has chosen: of 3C4h and 3CEh.
+    pub(crate) ega_index: (u8, u8),
     pub(crate) color_burst: bool,
     /// Active and visible page.
     pub(crate) pages: (u8, u8),
@@ -264,6 +266,7 @@ impl Interp {
             color: 7,
             graphics: Graphics::default(),
             text_rows: None,
+            ega_index: (0, 0),
             color_burst: true,
             pages: (0, 0),
             edit: None,

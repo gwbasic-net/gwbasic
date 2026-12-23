@@ -167,7 +167,8 @@ impl Screen {
         let i = self.at(row, col);
         self.cells[i] = cell;
         if let Some(c) = &mut self.canvas {
-            c.character(u16::from(row) - 1, u16::from(col) - 1, cell.ch);
+            let ink = if c.is_ega() { cell.attr & 15 } else { c.ink };
+            c.character(u16::from(row) - 1, u16::from(col) - 1, cell.ch, ink);
         }
     }
 

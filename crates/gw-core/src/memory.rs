@@ -17,6 +17,8 @@ const KEYS: u16 = 0x1E;
 const KEYS_END: u16 = 0x3E;
 const HEAD: u16 = 0x1A;
 const TAIL: u16 = 0x1C;
+const EGA: u32 = 0xA0000;
+const EGA_END: u32 = 0xB0000;
 const VIDEO: u32 = 0xB8000;
 /// The display adapter's 16K are there twice.
 const VIDEO_END: u32 = 0xC0000;
@@ -30,6 +32,8 @@ enum Place {
     Own(usize),
     Bios(u16),
     Video(u16),
+    /// The planes of SCREEN 7 to 9
+    Planes(u16),
     /// The byte that tells the kinds of PC apart.
     Model,
     Nothing,
@@ -41,6 +45,7 @@ fn place(segment: Option<u16>, offset: u16) -> Place {
         a @ OWN..=0x1_FFFF => Place::Own((a - OWN) as usize),
         a @ BIOS..BIOS_END => Place::Bios((a - BIOS) as u16),
         MODEL => Place::Model,
+        a @ EGA..EGA_END => Place::Planes((a - EGA) as u16),
         a @ VIDEO..VIDEO_END => Place::Video(((a - VIDEO) & 0x3FFF) as u16),
         _ => Place::Nothing,
     }
@@ -52,6 +57,7 @@ impl Interp {
             Place::Own(a) => self.mem.bytes[a],
             Place::Bios(a) => self.bios(a),
             Place::Video(a) => self.con.video(a),
+            Place::Planes(a) => self.con.plane(a),
             // An AT
             Place::Model => 0xFC,
             Place::Nothing => 0,
@@ -62,6 +68,11 @@ impl Interp {
         match place(segment, offset) {
             Place::Own(a) => self.mem.bytes[a] = byte,
             Place::Video(a) => self.con.set_video(a, byte),
+            Place::Planes(a) => {
+                if let Some(c) = self.con.canvas() {
+                    c.poke_plane(a, byte);
+                }
+            }
             Place::Bios(a) => self.set_bios(a, byte),
             Place::Model | Place::Nothing => {}
         }
@@ -91,6 +102,9 @@ impl Interp {
             0x49 => match (self.graphics.mode, self.screen.width) {
                 (1, _) => 5,
                 (2, _) => 6,
+                (7, _) => 13,
+                (8, _) => 14,
+                (9, _) => 16,
                 (_, 40) => 1,
                 _ => 3,
             },
@@ -98,7 +112,25 @@ impl Interp {
             // The cursor on page 0
             0x50 => self.con.column().map_or(self.screen.pos, |c| c - 1),
             0x51 => (self.con.row() as u8).wrapping_sub(1),
-            0x62 => self.pages.0,
+            // The size of a page
+            0x4C | 0x4D => {
+                let size = match (self.graphics.mode, self.screen.width) {
+                    (0, 40) => 0x800,
+                    (0, _) => 0x1000,
+                    (7, _) => 0x2000,
+                    (9, _) => 0x8000,
+                    _ => 0x4000,
+                };
+                half(size, a - 0x4C)
+            }
+            0x62 => self.pages.1,
+            // The last row, and the height of a character
+            0x84 => 24,
+            0x85 => match self.graphics.mode {
+                0 => 16,
+                9 => 14,
+                _ => 8,
+            },
             // The port of a CGA
             0x63 | 0x64 => half(0x3D4, a - 0x63),
             // Ticks since midnight, 1193180 / 65536 in a second

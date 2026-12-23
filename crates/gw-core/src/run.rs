@@ -1146,7 +1146,13 @@ impl Interp {
             return Err(ILLEGAL);
         }
         if n != self.screen.width && self.graphics.mode != 0 {
-            self.start_graphics(if n == 40 { 1 } else { 2 });
+            self.pages = (0, 0);
+            self.start_graphics(match (self.graphics.mode, n) {
+                (8, _) => 7,
+                (7, _) => 8,
+                (_, 40) => 1,
+                _ => 2,
+            });
         } else if n != self.screen.width {
             self.pages = (0, 0);
             self.text_rows = None;
@@ -1234,17 +1240,21 @@ impl Interp {
         Ok(())
     }
 
-    /// SETMOD: 40 columns in SCREEN 1, 80 in SCREEN 2, and the same as before in SCREEN 0.
+    /// SETMOD: 40 columns in SCREEN 1 and 7, the same as before in SCREEN 0, and 80 in the others.
     fn start_graphics(&mut self, mode: u8) {
         match mode {
-            1 => self.screen.width = 40,
-            2 => self.screen.width = 80,
-            _ => {}
+            0 => {}
+            1 | 7 => self.screen.width = 40,
+            _ => self.screen.width = 80,
         }
         self.text_rows = None;
         self.con.set_width(self.screen.width);
         self.con.set_graphics(mode);
-        self.pages = (0, 0);
+        if self.pages != (0, 0) {
+            self.con.set_pages(self.pages.0, self.pages.1);
+        }
+        self.graphics.ink = 15;
+        self.ega_index = (0, 0);
         self.screen.pos = 0;
         self.set_graphics_mode(mode);
     }
@@ -1252,25 +1262,45 @@ impl Interp {
     /// SCREEN mode, color, active page, visible page
     fn screen_statement(&mut self) -> R<()> {
         let new = self.params(4)?;
-        let pages = if self.screen.width == 40 { 8 } else { 4 };
-        if new.is_empty() || new[2] >= Some(pages) || new[3] >= Some(pages) {
+        if new.is_empty() {
             return Err(ILLEGAL);
         }
-        if new[0] > Some(0) {
-            // 7 to 10 need more than a CGA.
-            let mode = new[0].unwrap_or(0);
-            if mode > 2 || new[2..].iter().any(|p| *p > Some(0)) {
-                return Err(ILLEGAL);
-            }
-            if mode != self.graphics.mode {
+        let old = self.graphics.mode;
+        let mode = new[0].unwrap_or(old);
+        // 3.23 refuses 10 on a color monitor, and the others mean other makers' adapters.
+        if !matches!(mode, 0..=2 | 7..=9) {
+            return Err(ILLEGAL);
+        }
+        let columns = self.screen.width;
+        let count = crate::canvas::pages(mode, columns);
+        let mut active = new[2].unwrap_or(self.pages.0);
+        // Without a visible page it is the active one, also when the mode changes.
+        let mut visible = match new[3].or(new[2]) {
+            Some(n) => n,
+            None if mode != old => active,
+            None => self.pages.1,
+        };
+        if active >= count || visible >= count {
+            return Err(ILLEGAL);
+        }
+        if mode != 0 {
+            if mode != old {
+                self.pages = (active, visible);
                 self.start_graphics(mode);
+                return Ok(());
+            }
+            self.reset_palette();
+            if let Some(c) = self.con.canvas() {
+                c.all_planes();
+            }
+            if (active, visible) != self.pages {
+                self.pages = (active, visible);
+                self.con.set_pages(active, visible);
             }
             return Ok(());
         }
-        if self.graphics.mode != 0 {
-            if new[0].is_none() {
-                return Ok(());
-            }
+        if old != 0 {
+            self.pages = (active, visible);
             self.start_graphics(0);
         }
         self.color = 7;
@@ -1280,13 +1310,12 @@ impl Interp {
         if color != self.color_burst {
             self.color_burst = color;
             self.pages = (0, 0);
+            active = new[2].unwrap_or(0);
+            visible = new[3].or(new[2]).unwrap_or(0);
             self.text_rows = None;
             self.con.set_width(self.screen.width);
             self.screen.pos = 0;
         }
-        let active = new[2].unwrap_or(self.pages.0);
-        // Without a visible page it is the active one.
-        let visible = new[3].or(new[2]).unwrap_or(self.pages.1);
         if (active, visible) != self.pages {
             self.pages = (active, visible);
             self.con.set_pages(active, visible);

@@ -44,7 +44,10 @@ fn compare(turn: usize) {
             let Ok(picture) = fs::read(work.join(format!("P{n}.BAS"))) else {
                 break;
             };
-            got.push(format!("P{n} {:08x}", crc32(&picture[7..7 + 16384])));
+            got.push(format!(
+                "P{n} {:08x}",
+                crc32(&picture[7..picture.len() - 1])
+            ));
         }
         let want = fs::read_to_string(p.with_extension("out")).unwrap();
         let want: Vec<_> = want.lines().map(String::from).collect();

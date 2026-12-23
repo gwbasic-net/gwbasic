@@ -2,18 +2,12 @@
 
 use gw_core::screen::Screen;
 
-/// The PC's sixteen colors.
-const COLORS: [u32; 16] = [
-    0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA, 0x555555,
-    0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
-];
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picture {
     width: usize,
     height: usize,
     points: Vec<u8>,
-    colors: [u32; 4],
+    colors: [u32; 16],
 }
 
 impl Picture {
@@ -23,14 +17,19 @@ impl Picture {
         let mut p = Picture {
             width: c.width.into(),
             height: c.height.into(),
-            points: c.pixels().to_vec(),
-            colors: c.palette.map(|n| COLORS[usize::from(n & 15)]),
+            points: c.seen().to_vec(),
+            colors: std::array::from_fn(|n| c.rgb(n as u8)),
         };
-        if screen.typing {
+        if screen.typing && c.in_view() {
             // The cursor is a block, or the lower half of one when inserting.
             let (row, col) = (usize::from(screen.row() - 1), usize::from(screen.col() - 1));
-            for y in if screen.insert { 4..8 } else { 0..8 } {
-                let start = (row * 8 + y) * p.width + col * 8;
+            let high = usize::from(c.cell_height());
+            for y in if screen.insert {
+                high / 2..high
+            } else {
+                0..high
+            } {
+                let start = (row * high + y) * p.width + col * 8;
                 for point in &mut p.points[start..start + 8] {
                     *point ^= c.top_color();
                 }

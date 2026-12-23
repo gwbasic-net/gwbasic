@@ -46,6 +46,19 @@ impl Stdio {
 }
 
 impl Console for Stdio {
+    fn plane(&self, offset: u16) -> u8 {
+        self.canvas.as_ref().map_or(0, |c| c.peek_plane(offset))
+    }
+    fn set_pages(&mut self, active: u8, visible: u8) {
+        if let Some(c) = &mut self.canvas {
+            c.set_pages(active, visible);
+        }
+    }
+    fn copy_page(&mut self, from: u8, to: u8) {
+        if let Some(c) = &mut self.canvas {
+            c.copy_page(from, to);
+        }
+    }
     fn canvas(&mut self) -> Option<&mut Canvas> {
         self.canvas.as_mut()
     }

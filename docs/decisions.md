@@ -59,11 +59,11 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 27 | After `COLOR 15,8` and similar, with a background of 8, the function keys in the last row are black on white. 3.23 shows them white on black | |
 
 | 28 | The cursor of the graphics modes is drawn by the window only. 3.23 puts it into the video memory, where a PEEK or POINT can see it | |
-| 29 | SCREEN 3 to 10 are an "Illegal function call", as on a CGA. 3.23 accepts 7 to 10 if the card has them | `SCREEN` |
+| 29 | The display is an EGA with 256K and a color monitor. There 3.23 refuses SCREEN 3 to 6 and 10 with "Illegal function call", and so does the port | `SCREEN` |
 | 30 | A PAINT that never ends, possible with some tiles, can be stopped with Ctrl-C. 3.23 has to be reset | `PAINT` |
-| 31 | The characters of the graphics modes look like the PC's, but those above 127 can differ in some dots | |
+| 31 | The characters of the graphics modes look like the PC's, but can differ in some dots, those of SCREEN 9 most | |
 | 32 | After a VIEW with a color that is too high, which is an error but changes the VIEW, a few drawings differ from 3.23 | |
-| 33 | CALL, USR, INP, OUT and WAIT are an "Illegal function call". Without ON ERROR a line before it says why. In 3.23 they work | |
+| 33 | CALL, USR, INP, OUT and WAIT, but for the EGA's planes in SCREEN 7 to 9, are an "Illegal function call". Without ON ERROR a line before it says why. In 3.23 they work | |
 | 34 | ENVIRON has as much room as it needs, and starts with the Mac's variables. 3.23 is soon "Out of memory" | |
 | 35 | `SHELL "command"` shows the output on BASIC's screen, and the command cannot ask for input. SHELL alone gives the terminal to a shell until `exit` | |
 | 36 | Num Lock and Caps Lock in the first character of KEY 15 to 20 are ignored: a terminal does not tell | |
@@ -101,6 +101,21 @@ in the source. So these are measured:
 - COLOR in SCREEN 1 takes the palette as odd or even. SCREEN 1 starts with the bright one, and COLOR sets the dark.
 - CLS 0, 1 and 2 clear everything, the VIEW, and the text rows.
 - WIDTH 80 in SCREEN 1 goes to SCREEN 2, and WIDTH 40 in SCREEN 2 to SCREEN 1.
+
+SCREEN 7, 8 and 9 came with the EGA, after the source. Measured on 3.23:
+
+- The aspect is 213/256 in SCREEN 7, 107/256 in 8 and 187/256 in 9. Tiles have a byte for each of the 4 planes of a
+  row, blue first, may be longer than 64 bytes, and a PAINT from outside the screen is no error. GET has the planes of
+  a row one after the other, and counts a point as one bit in the first word.
+- COLOR's foreground is 1 to 15, for text and for drawing, and stays over CLEAR and SCREEN with the same mode. The
+  background is the palette's color 0: up to 15, and 63 in SCREEN 9. SCREEN always sets the palette back.
+- SCREEN without pages keeps the active one, and shows it if the mode changes. If the new mode does not have it, or in
+  SCREEN 1 and 2 any but 0, that is an "Illegal function call".
+- WIDTH goes from 7 to 8 and back, and from 9 to SCREEN 1. It starts at page 0. 3.23 goes on drawing where the old page
+  was, which can be a page that is not seen.
+- The function keys in the last row are white, whatever COLOR says.
+- `ega-*` in `tests/graphics` and `tests/programs` have these. Of 540 random pictures, 534 were the same in every
+  plane, and all of 90 tiled ones. The others have a few points of an arc, a turned DRAW or a clipped line elsewhere.
 
 ## How it was checked, all against 3.23
 
