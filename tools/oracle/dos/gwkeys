@@ -1,0 +1,37 @@
+#!/bin/bash
+# Type lines into a real GW-BASIC 3.23 under DOSBox and print what it writes.
+# usage: gwkeys <input.txt> [work dir]
+# The work dir is drive C: and keeps any files the session writes. SCREEN.BIN there is the
+# final text screen (mode, columns, cursor column, cursor row, then char/attribute pairs).
+# GWARGS: command line for GWBASIC. T: time limit in seconds.
+#
+# Needs GWDOS, a folder with dosbox, its libraries in lib/, and c/ holding GWBASIC.EXE (yours,
+# it is not in this repo), KEYS.COM and DUMP.COM:
+#   nasm -f bin -DDELAY=2 keys.asm -o KEYS.COM; nasm -f bin dump.asm -o DUMP.COM
+R=${GWDOS:-$HOME/.local/gwbasic-tools/dosbox}
+W=${2:-$(mktemp -d)}; mkdir -p "$W"; rm -f "$W/OUT.TXT" "$W/SCREEN.BIN"
+{ sed 's/\r$//' "$1" | tr '\n' '\r'; printf 'SYSTEM\r'; } > "$W/KEYS.TXT"
+cat > "$W/db.conf" <<C
+[sdl]
+output=surface
+[dosbox]
+memsize=16
+[cpu]
+core=normal
+cycles=max
+[mixer]
+nosound=true
+[autoexec]
+mount c "$W"
+mount d "$R/c" -ro
+c:
+d:\\KEYS.COM
+d:\\GWBASIC.EXE $GWARGS >OUT.TXT
+d:\\DUMP.COM
+exit
+C
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy LD_LIBRARY_PATH=$R/lib \
+  timeout -k 2 "${T:-25}" "$R/dosbox" -conf "$W/db.conf" -noconsole >"$W/dosbox.log" 2>&1
+rc=$?
+tr -d '\r\377' < "$W/OUT.TXT"
+[ $rc = 0 ] || echo "[gwkeys: exit $rc]"

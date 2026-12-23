@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PRINT USING and numeric-constant differential test.
-usage: compare_fmt.py <pcbasic> <fmtcalc> <workdir> <seed>"""
+usage: compare_fmt.py <pcbasic | gwkeys> <fmtcalc> <workdir> <seed>"""
 import os, random, subprocess, sys
 pcb, ours, wd, seed = sys.argv[1:5]
 r = random.Random(int(seed)); os.makedirs(wd, exist_ok=True)
@@ -37,8 +37,16 @@ open(f"{wd}/C.BAS", "w", newline="").write("".join(f"{10+i} A={n}\r\n" for i, n 
 open(f"{wd}/S.BAS", "w", newline="").write('10 LOAD "C.BAS"\r\n')
 if os.path.exists(f"{wd}/OUT.TXT"): os.remove(f"{wd}/OUT.TXT")
 kw = dict(cwd=wd, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25)
-subprocess.run([pcb, "F.BAS", "-n", "--output=con.txt"], **kw)
-subprocess.run([pcb, "--convert=B", "C.BAS", "T.BAS"], **kw)
+if pcb.endswith("gwkeys"):  # the real 3.23
+    # its own output goes to OUT.TXT, so the program writes RES.TXT
+    prog[0] = prog[0].replace("OUT.TXT", "RES.TXT")
+    open(f"{wd}/F.BAS", "w", newline="").write("\r\n".join(prog) + "\r\n")
+    open(f"{wd}/K.KEY", "w").write('LOAD "C"\nSAVE "T"\nRUN "F"\n')
+    subprocess.run([pcb, f"{wd}/K.KEY", wd], stdout=subprocess.DEVNULL)
+    os.replace(f"{wd}/RES.TXT", f"{wd}/OUT.TXT")
+else:
+    subprocess.run([pcb, "F.BAS", "-n", "--output=con.txt"], **kw)
+    subprocess.run([pcb, "--convert=B", "C.BAS", "T.BAS"], **kw)
 want = [l for l in open(f"{wd}/OUT.TXT", encoding="latin-1", newline="").read().replace("\x1a", "").split("\r\n") if l != ""]
 b = open(f"{wd}/T.BAS", "rb").read(); i = 1; consts = []
 while b[i] | b[i + 1]:

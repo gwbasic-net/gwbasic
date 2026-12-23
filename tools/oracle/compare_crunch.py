@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Tokenize and list the same lines with PC-BASIC and with the port.
+"""Tokenize and list the same lines with PC-BASIC or the real 3.23, and with the port.
 
-usage: compare_crunch.py <pcbasic> <crunch example> <workdir> <seed> [lines]
+usage: compare_crunch.py <pcbasic | gwkeys> <crunch example> <workdir> <seed> [lines]
 Seed 0 runs the fixed cases below, other seeds generate random lines."""
 import os, random, re, subprocess, sys
 
 pcbasic, ours, work, seed = sys.argv[1:4] + [int(sys.argv[4])]
+real = pcbasic.endswith("gwkeys")
 count = int(sys.argv[5]) if len(sys.argv) > 5 else 1500
 os.makedirs(work, exist_ok=True)
 
@@ -60,7 +61,7 @@ else:
     while len(lines) < count:
         l = "".join(part() + r.choice(["", " ", " ", "  "]) for _ in range(r.randrange(1, 12))).strip()
         # "&" before anything but a plain constant stops the load in the oracle.
-        if l and "& " not in l and len(l) < 200: lines.append(l)
+        if l and (real or "& " not in l) and len(l) < 200: lines.append(l)
 # "30 5 X" is line 305, and octal digits split by blanks crash the oracle.
 lines = ["A=" + l if l[0].isdigit() else l for l in lines]
 nums = range(10, 10 + 10 * len(lines), 10) if len(lines) < 6500 else range(1, len(lines) + 1)
@@ -73,14 +74,19 @@ with open(f"{work}/P.BAS", "wb") as f:
     f.write("".join(f"{n} {l}\r\n" for n, l in zip(nums, lines) if n not in bad).encode("latin1") + b"\x1a")
 for f in ("T.BAS", "L.BAS"):
     if os.path.exists(f"{work}/{f}"): os.remove(f"{work}/{f}")
-with open(f"{work}/out.txt", "wb") as f:
-    subprocess.run([pcbasic, "-n", "--mount=Z:" + work, "--current-device=Z", "--exec=LOAD \"P\":SAVE \"T\":SAVE \"L\",A:SYSTEM"],
-                   stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, timeout=50)
+if pcbasic.endswith("gwkeys"):  # the real 3.23
+    open(f"{work}/T.KEY", "w").write('LOAD "P"\nSAVE "T"\nSAVE "L",A\n')
+    with open(f"{work}/con.txt", "wb") as f:
+        subprocess.run([pcbasic, f"{work}/T.KEY", work], stdout=f, env=dict(os.environ, T="50"))
+else:
+    with open(f"{work}/con.txt", "wb") as f:
+        subprocess.run([pcbasic, "-n", "--mount=Z:" + work, "--current-device=Z", "--exec=LOAD \"P\":SAVE \"T\":SAVE \"L\",A:SYSTEM"],
+                       stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, timeout=50)
 try:
     raw = open(f"{work}/T.BAS", "rb").read()
     listing = open(f"{work}/L.BAS", "rb").read().decode("latin1")
 except FileNotFoundError:
-    sys.exit("oracle wrote no file: " + open(f"{work}/out.txt", errors="replace").read()[-400:])
+    sys.exit("oracle wrote no file: " + open(f"{work}/con.txt", errors="replace").read()[-400:])
 skip = {11: 3, 12: 3, 13: 3, 14: 3, 15: 2, 28: 3, 29: 5, 31: 9}
 theirs, i = {}, 1
 while raw[i] | raw[i + 1] << 8:
@@ -122,7 +128,7 @@ for n, l in zip(nums, lines):
         lst += 1; print(f"LIST {l!r}\n  port   {mine[n][1]!r}\n  oracle {listed.get(n)!r}")
 if len(sys.argv) > 6:
     with open(sys.argv[6], "w", encoding="latin1") as f:
-        f.write("# source<TAB>token bytes<TAB>listing. PC-BASIC 2.0.8 and the port agree on every line.\n")
+        f.write(f"# source<TAB>token bytes<TAB>listing. {"GW-BASIC 3.23" if real else "PC-BASIC"} and the port agree on every line.\n")
         for n, l in zip(nums, lines):
             if n not in bad and "\t" not in l and mine[n] == (theirs.get(n), listed.get(n)):
                 f.write(f"{l}\t{mine[n][0]}\t{mine[n][1]}\n")

@@ -1,4 +1,5 @@
-//! Error numbers and messages, from ERRTAB in GWDATA.ASM.
+//! Error numbers and messages, from ERRTAB in GWDATA.ASM. 70 and
+//! 75 to 77 read as in 3.23, which reworded or added them.
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct BasicError(pub u8);
@@ -37,7 +38,7 @@ impl BasicError {
     }
 }
 
-/// ERRTAB.
+/// ERRTAB, checked against 3.23 for every number from 1 to 85.
 const MESSAGES: &[(u8, &str)] = &[
     (1, "NEXT without FOR"),
     (2, "Syntax error"),
@@ -84,9 +85,12 @@ const MESSAGES: &[(u8, &str)] = &[
     (67, "Too many files"),
     (68, "Device Unavailable"),
     (69, "Communication buffer overflow"),
-    (70, "Disk write protected"),
+    (70, "Permission Denied"),
     (71, "Disk not Ready"),
     (72, "Disk media error"),
     (73, "Advanced Feature"),
     (74, "Rename across disks"),
+    (75, "Path/File Access Error"),
+    (76, "Path not found"),
+    (77, "Deadlock"),
 ];

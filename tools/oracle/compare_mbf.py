@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Differential MBF test: PC-BASIC (black box) against the port.
-usage: compare_mbf.py <pcbasic> <mbfcalc> <workdir> [count] [seed]"""
+"""Differential MBF test: PC-BASIC or the real 3.23 (black box) against the port.
+usage: compare_mbf.py <pcbasic | gwkeys> <mbfcalc> <workdir> [count] [seed]"""
 import collections, os, random, struct, subprocess, sys
 pcb, ours, wd = sys.argv[1:4]
 n = int(sys.argv[4]) if len(sys.argv) > 4 else 400
@@ -22,7 +22,11 @@ open(f"{wd}/IN.DAT", "wb").write(b"".join(rec() for _ in range(2 * n)))
 bas = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mbf.bas")).read()
 open(f"{wd}/MBF.BAS", "w", newline="").write(bas.replace("\n", "\r\n"))
 if os.path.exists(f"{wd}/OUT.TXT"): os.remove(f"{wd}/OUT.TXT")
-subprocess.run([pcb, "MBF.BAS", "-n", "--double=False", "--output=con.txt"], cwd=wd, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=550)
+if pcb.endswith("gwkeys"):  # the real 3.23
+    open(f"{wd}/NONE.KEY", "w").close()
+    subprocess.run([pcb, f"{wd}/NONE.KEY", wd], env=dict(os.environ, GWARGS="MBF.BAS", T="55"), stdout=subprocess.DEVNULL)
+else:
+    subprocess.run([pcb, "MBF.BAS", "-n", "--double=False", "--output=con.txt"], cwd=wd, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=550)
 want = open(f"{wd}/OUT.TXT", encoding="latin-1", newline="").read().replace("\x1a", "").replace("\r\n", "\n").splitlines()
 got = subprocess.run([ours, f"{wd}/IN.DAT"], capture_output=True, text=True, check=True).stdout.splitlines()
 names = "s+ s- s* s/ SQR EXP LOG SIN COS TAN ATN s^ sINT CINT sPRINT d+ d- d* d/ dINT CSNG dPRINT".split()
@@ -34,7 +38,8 @@ for i, (w, g) in enumerate(zip(want, got)):
     for nm, x, y in zip(names, w.split("|"), g.split("|")):
         tot[nm] += 1
         # the oracle traps overflow as an error where the port returns infinity
-        if x == "ERR" and set(y[2:]) <= set("F7"): continue
+        # 02000001 is 1/infinity, from a negative power that underflows
+        if x == "ERR" and (set(y[2:]) <= set("F7") or y == "02000001"): continue
         if x != y:
             bad[nm] += 1
             ex[nm].append((f"{a:016X}", f"{b:016X}", "oracle " + x, "ours " + y))

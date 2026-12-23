@@ -203,9 +203,8 @@ pub fn s_add(b: u32, fac: u32, ev: &mut Ev) -> u32 {
     if carry {
         exp = exp.wrapping_add(1);
         if exp == 0 {
-            // The assembly reaches DOINF with BH=0 here, which would always pick
-            // +infinity. See docs/decisions.md.
-            return s_inf(neg, Event::Overflow, ev);
+            // DOINF is reached with BH=0 here, which picks +infinity whatever the signs.
+            return s_inf(false, Event::Overflow, ev);
         }
         r = r >> 1 | 1 << 31;
     }

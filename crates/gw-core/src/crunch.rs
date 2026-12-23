@@ -221,10 +221,8 @@ impl Cruncher<'_> {
     fn letter(&mut self, i: usize) -> Result<usize, BasicError> {
         let src = self.src;
         if let Some((tok, p)) = go_words(src, i) {
-            // Here the source jumps to NOTFN2 with the pointer already past the word, so
-            // the byte after it is lost.
-            let last = if at(src, p) == 0 { p - 1 } else { p };
-            return self.word(tok, last);
+            // The 1983 source loses the byte after the word here, 3.23 does not.
+            return self.word(tok, p - 1);
         }
         let hit = search(t::RESLST, src, i).or_else(|| search(t::RESLSX, src, i));
         match hit {

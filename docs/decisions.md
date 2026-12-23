@@ -1,50 +1,49 @@
 # Decisions
 
-Order of authority: the 1983 assembly first, then PC-BASIC as a black box. No golden
-from a real GW-BASIC 3.23 exists yet, so items marked **open** may change when one does.
+Order of authority: what a real GW-BASIC 3.23 does, then the 1983 assembly. The assembly is the
+reference for how; 3.23 settles what, because it is five years newer than the source. PC-BASIC
+was the stand-in oracle until 2026-12-23 and is no longer used for decisions.
 
-## MBF math (MATH1.ASM, MATH2.ASM)
+3.23 runs under DOSBox (`tools/oracle/dos/gwkeys`), with typed input, so errors do not end a
+session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 
-| # | Behavior | Reference | Oracle | Status |
-|---|---|---|---|---|
-| 1 | Scaling for output happens in single precision, so `PRINT 9895.64` gives `9895.639` | `$FOTNV`, `$MUL10` | `9895.64` | **open** |
-| 2 | PRINT USING of values >= 1E16 falls back to free format after `%` | `$PUF` | prints all digits | **open** |
-| 3 | PRINT USING overflow with floating `$` loses the sign: `%$15619` | `$PUFXE` starts at `$FBUFF+1`, the sign is at `$FBUFF` | `%+$15619` | **open** |
-| 4 | A leading zero is kept after floating `$`: `$0.70` | `$FOTZS`, FZ50 | `$.70` | **open** |
-| 5 | CSNG rounds up when the first dropped byte is exactly 80h | `$CSD` ORs 40h into the overflow byte | ties to even | **open** |
-| 6 | Same-sign single overflow keeps the sign of the operands. Read literally, `$FADDS` reaches DOINF with BH=0, which would always give +infinity | `$FADDS` FA80, `DOINF` | keeps the sign | follows the oracle, not the assembly |
-| 7 | SQR, EXP, LOG, trig and `^` follow the assembly's algorithms and coefficients. The oracle differs in the last bits; for SQR exact arithmetic favors the port in every difference seen | `$SQR` and others | differs | assembly |
-| 8 | A constant forced with `!` is made single before its exponent is applied | `$FINS` | differs by 1 ulp | assembly |
+## Where 3.23 differs from the 1983 source
 
-## Tokenizer and LIST (GWMAIN.ASM, GWLIST.ASM, IBMRES.ASM)
+| # | Behavior in 3.23, and in the port | 1983 source |
+|---|---|---|
+| 1 | `GO SUB100` is `GOSUB 100` | `GPUTRS` loses the character after the word |
+| 2 | TIMER, ERDEV, CHDIR, MKDIR, RMDIR, SHELL, ENVIRON, VIEW, WINDOW, PMAP, PALETTE, PCOPY, LOCK, UNLOCK and EXTERR are reserved words | the first eleven have slots in `STMDSX` but no spelling, the rest are absent |
+| 3 | `DELETE n-` deletes to the end | looks for line 65530 and fails |
+| 4 | Error 70 is "Permission Denied"; 75, 76 and 77 exist | "Disk write protected"; table ends at 74 |
 
-| # | Behavior | Reference | Oracle | Status |
-|---|---|---|---|---|
-| 9 | `GO SUB x` and `GO  TO x` lose the character after the word, so `GO SUB100` becomes `GOSUB 0` | `GPUTRS` enters `NOTFN2` with the pointer already past the word | keeps it | **open**, harmful if 3.23 does not do it |
-| 10 | A number after `$ % ! #`, a string or `:` is stored as a constant | `NOTRS1`, `COLIS` reset `DONUM` to 0 | stored as plain digits. Same listing, different bytes in a SAVE | **open** |
-| 11 | LIST puts a space between `!` or `#` ending a constant and the next word: `100000! THEN` | `NUMLIN` leaves `TEMPA` at 1 | no space | **open** |
-| 12 | Blanks inside a number are skipped: `A=1 2` is `A=12`, integer | `FIN` reads through CHRGET | 12, single | **open** |
-| 13 | `?` ends line number mode, like PRINT | `NOTFN2` | mode stays on | **open** |
-| 14 | `& H1F` is hex | `NTSNGT` uses CHRGTR | octal 0, then text | **open** |
-| 15 | TIMER, ERDEV, CHDIR, MKDIR, RMDIR, SHELL, ENVIRON, VIEW, WINDOW, PMAP and PALETTE have slots in `STMDSX` but no spelling in the 1983 tables. PCOPY, LOCK, UNLOCK and EXTERR are not in the source at all | `RESLSX` | present | added, token values confirmed by the oracle |
+## Settled by 3.23 in favor of the source, where PC-BASIC differs
 
-## Program store (GWMAIN.ASM, GWLIST.ASM)
+- `PRINT 9895.64` gives `9895.639`: output is scaled in single precision (`$FOTNV`).
+- PRINT USING: values of 1E16 and up fall back to free format after `%`; overflow with a
+  floating `$` loses its sign; a leading zero is kept after a floating `$` (`$0.70`).
+- CSNG rounds up when the first dropped byte is exactly 80h.
+- Two negative singles that overflow when added give **plus** infinity; doubles keep the sign.
+- A negative power that underflows is an Overflow with the result 5.877472E-39.
+- Numbers after `$ % ! #`, a string or `:` are stored as constants; blanks inside a number are
+  skipped; `& H1F` is hex; `?` ends line number mode; LIST separates `100000!` from a word.
+- `DELETE a-b` needs line b to exist.
+- `TAB` with a negative argument counts as 0, so it starts a new line.
+- The message is spelled "FOR Without NEXT".
+- GOSUB nests 33 deep with the default stack, then Out of memory.
 
-| # | Behavior | Reference | Oracle | Status |
-|---|---|---|---|---|
-| 16 | `DELETE n-` deletes to the end. The source looks for line 65530 and fails | `DELETE`, `SCNLIN` | works | follows the oracle and the 3.x manual |
-| 17 | `DELETE a-b` needs line b to exist | `FCERRG` | b may be missing | **open** |
-| 18 | Line references are never turned into pointers (`PTRCON`) inside the program. Only a PEEK of a running program could tell | `SCCLIN`, `SCCPTR` | not compared | deliberate |
-| 19 | RENUM ignores bytes inside strings and remarks. The source scans them too, so a control character there can be taken for a line number | `SCNPGM` | not compared | deliberate |
+## Deliberate differences
 
-## How it was checked
+| # | Behavior | Reference |
+|---|---|---|
+| 5 | Line references are never turned into pointers (`PTRCON`) inside the program. Only a PEEK of a running program could tell | `SCCLIN`, `SCCPTR` |
+| 6 | RENUM ignores bytes inside strings and remarks. The source scans them too, so a control character there can be taken for a line number | `SCNPGM` |
 
-- `tools/oracle/compare_crunch.py`: about 12,000 lines. Every difference is listed above or is
-  in a line that is not valid BASIC. Lines both sides agree on are in `tests/tokenizer/`.
+## How it was checked, all against 3.23
 
-- `tools/oracle/compare_mbf.py`: random operands, PC-BASIC against the port, with exact
-  rational arithmetic as referee. Every `s/`, `d*`, `d/` and SQR difference favored the port.
-- `tools/check_add.py`: a second, register-level transcription of single add and
-  subtract. 240,000 checks, no mismatches.
-- `tools/oracle/compare_fmt.py`: PRINT USING fields and numeric constants.
-- Not yet checked against a second transcription: double add, EXP, LOG, trig, PRINT USING.
+- `compare_mbf.py`: 6,000 random operand pairs through single and double `+ - * /`, SQR, EXP, LOG,
+  SIN, COS, TAN, ATN, `^`, INT, CINT, CSNG and PRINT. No bit differs.
+- `compare_fmt.py`: 1,760 PRINT USING fields and 1,280 numeric constants. No difference.
+- `compare_crunch.py`: 12,047 lines, comparing the bytes SAVE writes and the listing. No
+  difference. Lines with an overflowing `&H` or `&O` constant are left out.
+- `error.rs`: ERROR 1 to 85.
+- `tests/tokenizer/*.tsv` are goldens from 3.23.

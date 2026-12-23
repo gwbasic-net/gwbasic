@@ -47,10 +47,11 @@ fn listing_is_stable() {
     }
 }
 
-/// Where the 1983 source and the oracle part ways. See docs/decisions.md.
+/// Cases PC-BASIC gets wrong, checked on GW-BASIC 3.23.
 #[test]
-fn follows_the_assembly() {
-    assert_eq!(tok("GO SUB 100"), b"\x8d\x0e\x64\x00");
+fn follows_3_23() {
+    assert_eq!(tok("GO SUB 100"), b"\x8d \x0e\x64\x00");
+    assert_eq!(tok("GO SUB100"), b"\x8d\x0e\x64\x00");
     assert_eq!(tok("PRINT \"a\"5"), b"\x91 \"a\"\x16");
     assert_eq!(relist("IF A=100000THEN 5"), "IF A=100000! THEN 5");
     assert_eq!(tok("A=1 2"), b"A\xe7\x0f\x0c");
