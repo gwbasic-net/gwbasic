@@ -125,6 +125,11 @@ Speed (75 to 19200), parity (N, E, O, M, S), data and stop bits, and RS, CS, DS,
 GW-BASIC. As there, OPEN fails with "Device Timeout" when the other end does not raise CTS and DSR. For a cable with
 only three wires, add `,CS,DS`: `OPEN "COM1:9600,N,8,1,CS,DS" AS #1`.
 
+## In a browser
+
+`web/dist/gwbasic.html` is all of this in one page: open the file, there is no server and nothing to install. See
+[web/README.md](web/README.md).
+
 ## Programs for ESP8266, ESP32 and Arduino
 
 `board/` has a tool that puts a GW-BASIC program on a board, where it runs without the computer. See [board/README.md](board/README.md).

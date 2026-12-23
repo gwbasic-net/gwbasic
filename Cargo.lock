@@ -428,6 +428,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "gwbasic-web"
+version = "0.1.0"
+dependencies = [
+ "gw-core",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

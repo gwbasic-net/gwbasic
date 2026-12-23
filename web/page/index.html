@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GW-BASIC</title>
+<style>
+{{STYLE}}</style>
+</head>
+<body>
+<header>
+  <h1>GW-BASIC</h1>
+  <nav>
+    <button id="show-files" aria-expanded="false" aria-controls="files">Files</button>
+    <button id="stop" title="Ctrl-C">Stop</button>
+    <button id="copy">Copy text</button>
+    <button id="mute" aria-pressed="false">Mute</button>
+    <button id="full">Full screen</button>
+    <button id="show-help">Help</button>
+  </nav>
+</header>
+<main>
+  <section id="monitor">
+    <canvas id="screen" role="img" aria-label="The GW-BASIC screen"></canvas>
+    <textarea id="keys" aria-label="Keyboard for GW-BASIC. Shift-Tab leaves it." autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <div id="over" hidden><p></p><button>Start again</button></div>
+  </section>
+  <aside id="files" hidden>
+    <h2>Drive C:</h2>
+    <p>Kept in this browser. SAVE and OPEN write here.</p>
+    <ul></ul>
+    <button id="add">Add from this computer</button>
+    <input id="pick" type="file" multiple hidden>
+  </aside>
+</main>
+<p id="status" role="status"></p>
+<dialog id="help">
+  <h2 tabindex="-1" autofocus>How to use it</h2>
+  <p>Type BASIC as on the PC. Move to any line on the screen with the arrow keys, change it, and press Enter.</p>
+  <dl>
+    <dt>Ctrl-C, or Stop</dt><dd>stops a program</dd>
+    <dt>F1 to F10</dt><dd>LIST, RUN, LOAD, SAVE and so on, as the bottom row says. On a Mac hold fn.</dd>
+    <dt>Alt or Option with a letter</dt><dd>types a keyword: P is PRINT, G is GOTO</dd>
+    <dt>Ctrl-L, Ctrl-R, Ctrl-N, Ctrl-E</dt><dd>clear the screen, insert, go to the end of the line, clear to the end</dd>
+    <dt>Cmd-V, or Ctrl-V</dt><dd>pastes a program or an answer</dd>
+  </dl>
+  <h3>Files</h3>
+  <p>Drop files on the page, or use Files. Names are cut to 8 letters and 3. A program that you have not SAVEd is
+    gone when you close or reload the page, and clearing the browser's data deletes drive C:. Use Download for what you
+    want to keep.</p>
+  <h3>Not in the browser</h3>
+  <p>COM1: and COM2:, SHELL and the printer.</p>
+  <details><summary>Licenses</summary><pre>{{LICENSES}}</pre></details>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script>
+const WASM = "{{WASM}}";
+const SAMPLES = {{SAMPLES}};
+</script>
+<script type="module">
+{{SCRIPT}}</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ use crate::events::{self, KeyTrap};
 use crate::io::{Ask, Console, Typed};
 use crate::screen::{ctl, Cell, Screen};
 use std::collections::VecDeque;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +27,11 @@ pub trait Display {
     fn key(&mut self, wait: Duration) -> Option<Key>;
     /// Leave the terminal to somebody else, or take it back and draw everything again.
     fn suspend(&mut self, _on: bool) {}
+    /// A clock that only goes forward. A browser has to bring its own.
+    fn now(&self) -> Duration {
+        static START: OnceLock<Instant> = OnceLock::new();
+        START.get_or_init(Instant::now).elapsed()
+    }
 }
 
 const SHIFT: u8 = 3;
@@ -100,7 +106,7 @@ pub struct Terminal<D> {
     broke: bool,
     closed: bool,
     waiting: bool,
-    last: Instant,
+    last: Duration,
     listing: bool,
     /// The pages that are not active.
     pages: [Vec<Cell>; 8],
@@ -110,6 +116,7 @@ pub struct Terminal<D> {
 
 impl<D: Display> Terminal<D> {
     pub fn new(display: D) -> Self {
+        let last = display.now();
         Terminal {
             screen: Screen::default(),
             display,
@@ -122,7 +129,7 @@ impl<D: Display> Terminal<D> {
             broke: false,
             closed: false,
             waiting: false,
-            last: Instant::now(),
+            last,
             listing: false,
             pages: Default::default(),
             active: 0,
@@ -138,7 +145,12 @@ impl<D: Display> Terminal<D> {
             seen.swap_cells(&mut self.pages[usize::from(self.visible)].clone());
             self.display.update(&seen);
         }
-        self.last = Instant::now();
+        self.last = self.display.now();
+    }
+
+    /// Is it time to show something again?
+    fn due(&self) -> bool {
+        self.display.now().saturating_sub(self.last) > FRAME
     }
 
     fn take(&mut self, key: Key) {
@@ -352,7 +364,7 @@ impl<D: Display> Console for Terminal<D> {
                 }
             }
         }
-        if self.last.elapsed() > FRAME {
+        if self.due() {
             self.refresh();
         }
     }
@@ -421,7 +433,7 @@ impl<D: Display> Console for Terminal<D> {
     }
 
     fn key(&mut self) -> Option<Vec<u8>> {
-        if self.last.elapsed() > FRAME {
+        if self.due() {
             self.refresh();
         }
         if self.typed.is_empty() && self.text.is_empty() {
@@ -446,7 +458,7 @@ impl<D: Display> Console for Terminal<D> {
     }
 
     fn broke(&mut self) -> bool {
-        if self.last.elapsed() > FRAME {
+        if self.due() {
             self.refresh();
             // With a full queue this looks for Ctrl-Break only.
             while let Some(k) = self.display.key(Duration::ZERO) {

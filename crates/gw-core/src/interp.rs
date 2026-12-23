@@ -144,6 +144,8 @@ pub struct Interp {
     pub(crate) frames: Vec<Frame>,
     /// Stack taken by active DEF FN calls.
     pub(crate) fn_stack: u16,
+    /// The most of it, for a host whose own stack is small. Then it is "Out of memory".
+    pub deepest: u16,
     pub(crate) topmem: u16,
     pub(crate) stack: u16,
     /// OLDTXT, OLDLIN: where CONT goes on. Text 0 means it cannot.
@@ -236,6 +238,7 @@ impl Interp {
             savtxt: 0,
             frames: Vec::new(),
             fn_stack: 0,
+            deepest: u16::MAX,
             topmem: TOPMEM,
             stack: STACK,
             oldtxt: 0,
@@ -378,7 +381,7 @@ impl Interp {
     /// GETSTK as LPOPER calls it. The limit was measured on 3.23 with nested parentheses.
     pub(crate) fn expr_stack(&self) -> R<()> {
         let used: u16 = self.frames.iter().map(Frame::size).sum::<u16>() + self.fn_stack;
-        if used + 240 > self.stack {
+        if used + 240 > self.stack || self.fn_stack > self.deepest {
             return Err(BasicError::OUT_OF_MEMORY.into());
         }
         Ok(())

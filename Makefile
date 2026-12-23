@@ -1,4 +1,4 @@
-.PHONY: build test universal install
+.PHONY: build test universal install web
 
 PREFIX ?= /usr/local
 TARGETS = aarch64-apple-darwin x86_64-apple-darwin
@@ -20,3 +20,9 @@ universal:
 install: build
 	install -d $(PREFIX)/bin
 	install -m 755 target/release/gwbasic $(PREFIX)/bin/gwbasic
+
+# One page for the browser, web/dist/gwbasic.html. Needs Node.
+web:
+	rustup target add wasm32-unknown-unknown
+	node web/build.mjs
+	node web/tests/recorded.mjs

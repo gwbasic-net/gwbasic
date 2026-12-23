@@ -1,0 +1,87 @@
+:root {
+  color-scheme: dark;
+  --back: #1b1d1f;
+  --panel: #26292c;
+  --line: #3b4044;
+  --text: #e6e4de;
+  --quiet: #a9abaa;
+  --mark: #7fd4d4;
+  font: 15px/1.45 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--back);
+  color: var(--text);
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding: 8px 14px;
+}
+h1 { font-size: 15px; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+h3 { font-size: 15px; margin: 18px 0 4px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+button {
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover { background: var(--panel); border-color: var(--line); }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+button[aria-pressed=true], button[aria-expanded=true] { background: var(--panel); border-color: var(--line); color: var(--mark); }
+main { flex: 1; min-height: 0; display: flex; }
+#monitor { flex: 1; min-width: 0; position: relative; display: grid; place-items: center; overflow: hidden; }
+#monitor:fullscreen { background: #000; }
+#screen { display: block; background: #000; }
+#keys {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  /* A smaller font makes iPhones zoom in. */
+  font-size: 16px;
+}
+#over { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; background: #000c; text-align: center; }
+#over p { margin: 0; max-width: 56ch; overflow-wrap: anywhere; }
+#over button, #add, dialog form button { border-color: var(--line); background: var(--panel); }
+#files { width: 290px; padding: 6px 16px 16px; overflow-y: auto; border-left: 1px solid var(--line); }
+#files > p { margin: 0 0 10px; color: var(--quiet); font-size: 14px; }
+#files ul { list-style: none; margin: 0 0 14px; padding: 0; }
+#files li { padding: 7px 0; border-top: 1px solid var(--line); }
+#files li div { display: flex; justify-content: space-between; gap: 10px; }
+#files li b { font: 600 14px ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+#files li span { color: var(--quiet); font-size: 14px; white-space: nowrap; }
+#files li button { padding: 1px 8px; margin-left: -8px; margin-right: 8px; color: var(--mark); font-size: 14px; }
+#status { margin: 0; padding: 6px 14px 10px; min-height: 36px; color: var(--quiet); font-size: 14px; text-align: center; }
+body.drop #monitor { outline: 2px dashed var(--mark); outline-offset: -6px; }
+dialog { max-width: 620px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 22px 26px; }
+dialog::backdrop { background: #0009; }
+dialog p { margin: 0 0 10px; }
+dt { font-weight: 600; margin-top: 8px; }
+dd { margin: 0; color: var(--quiet); }
+details { margin: 16px 0; }
+summary { cursor: pointer; }
+pre { white-space: pre-wrap; font-size: 12px; max-height: 260px; overflow-y: auto; }
+@media (max-width: 700px) {
+  main { flex-direction: column; }
+  #files { width: auto; max-height: 45%; border-left: 0; border-top: 1px solid var(--line); }
+}
+h2:focus { outline: none; }

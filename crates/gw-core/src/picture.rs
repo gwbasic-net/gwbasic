@@ -1,13 +1,15 @@
 //! The picture of a graphics mode, and how it is scaled into a window.
 
-use gw_core::screen::Screen;
+use crate::screen::Screen;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picture {
-    width: usize,
-    height: usize,
-    points: Vec<u8>,
-    colors: [u32; 16],
+    pub width: usize,
+    pub height: usize,
+    /// The color of each point, row by row
+    pub points: Vec<u8>,
+    /// Red, green and blue
+    pub colors: [u32; 16],
 }
 
 impl Picture {
@@ -63,7 +65,7 @@ impl Picture {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gw_core::canvas::Canvas;
+    use crate::canvas::Canvas;
 
     #[test]
     fn scaled_with_borders() {

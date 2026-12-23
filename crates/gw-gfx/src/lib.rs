@@ -4,10 +4,8 @@
 //! here. Nothing of the window system is touched before the first picture.
 
 mod keys;
-mod picture;
 
-pub use picture::Picture;
-
+use gw_core::picture::Picture;
 use gw_core::screen::Screen;
 use gw_core::terminal::{Display, Key};
 use std::num::NonZeroU32;

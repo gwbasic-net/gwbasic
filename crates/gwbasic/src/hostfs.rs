@@ -4,6 +4,7 @@
 //! DOS does. New files get the cut name in upper case. The drive is always C:, and its
 //! root is shown as the directory the program was started in.
 
+use gw_core::dosname::{dos, fits, short};
 use gw_core::io::{Access, Entry, File, FileSystem, FsError};
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
@@ -54,45 +55,6 @@ impl File for HostFile {
         self.0.seek(SeekFrom::Start(at)).map_err(error)?;
         self.0.write_all(data).map_err(error)
     }
-}
-
-/// A name cut to 8 and 3 characters, in upper case.
-fn short(name: &str) -> (String, String) {
-    let (stem, ext) = match name.rfind('.') {
-        Some(i) if i > 0 => (&name[..i], &name[i + 1..]),
-        _ => (name, ""),
-    };
-    let cut = |s: &str, n: usize| -> String {
-        let s = s.chars().filter(|c| !matches!(c, ' ' | '.'));
-        s.take(n).collect::<String>().to_uppercase()
-    };
-    (cut(stem, 8), cut(ext, 3))
-}
-
-fn dos(name: &str) -> String {
-    match short(name) {
-        (stem, ext) if ext.is_empty() => stem,
-        (stem, ext) => format!("{stem}.{ext}"),
-    }
-}
-
-/// `*` and `?` in one part of a name, as DOS compares it.
-fn fits(pattern: &str, text: &str) -> bool {
-    let mut text = text.chars();
-    for p in pattern.chars() {
-        match p {
-            '*' => return true,
-            '?' => {
-                text.next();
-            }
-            c => {
-                if text.next() != Some(c) {
-                    return false;
-                }
-            }
-        }
-    }
-    text.next().is_none()
 }
 
 impl HostFs {
