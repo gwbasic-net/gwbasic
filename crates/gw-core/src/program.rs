@@ -6,9 +6,12 @@
 use crate::error::BasicError;
 use crate::list::token_len;
 use crate::tokens as t;
+use crate::vars::{PARMS, TEMPST};
 
 /// Where 3.23 puts the first line. The byte before it is always zero.
 pub const TXTTAB: u16 = 4718;
+/// `memsiz` with the default 512 byte stack above it.
+pub const MEMSIZ: u16 = 65020;
 /// Highest line number that can be stored.
 pub const MAX_LINE: u16 = 65529;
 
@@ -17,8 +20,26 @@ pub struct Memory {
     pub bytes: Vec<u8>,
     /// First byte after the program, where variables start.
     pub vartab: u16,
+    /// Start of the arrays, right after the simple variables.
+    pub arytab: u16,
+    /// End of the arrays. The free space starts here.
+    pub strend: u16,
+    /// Highest free byte. Strings are allocated downwards from `memsiz` to here.
+    pub fretop: u16,
     /// Highest byte the program may use.
     pub memsiz: u16,
+    /// Next free string temporary, in `TEMPST..DSCTMP`.
+    pub temppt: u16,
+    /// Active DEF FN parameters, and the end of all parameter blocks in `PARMS..`.
+    pub params: Block,
+    pub prmtop: u16,
+}
+
+/// A stretch of memory holding DEF FN parameters in the format of simple variables.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Block {
+    pub start: u16,
+    pub end: u16,
 }
 
 /// FNDLIN's three results.
@@ -59,7 +80,16 @@ impl Memory {
         let mut m = Memory {
             bytes: vec![0; 0x10000],
             vartab: 0,
-            memsiz: 65020,
+            arytab: 0,
+            strend: 0,
+            fretop: MEMSIZ,
+            memsiz: MEMSIZ,
+            temppt: TEMPST,
+            params: Block {
+                start: PARMS,
+                end: PARMS,
+            },
+            prmtop: PARMS,
         };
         m.set_word(0x30, TXTTAB);
         m.scratch();
@@ -84,6 +114,7 @@ impl Memory {
         self.bytes[TXTTAB as usize - 1] = 0;
         self.set_word(TXTTAB, 0);
         self.vartab = TXTTAB + 2;
+        self.clear_vars();
     }
 
     pub fn is_empty(&self) -> bool {
@@ -136,6 +167,7 @@ impl Memory {
             .copy_within(to as usize..self.vartab as usize, dest);
         self.bytes[from as usize..dest].copy_from_slice(with);
         self.vartab = new_end;
+        self.clear_vars();
         Ok(())
     }
 
@@ -143,10 +175,7 @@ impl Memory {
     pub fn store_line(&mut self, n: u16, text: &[u8]) -> Result<(), BasicError> {
         let (from, to) = match self.find(n) {
             Find::Found(a, next) => (a, next),
-            other if text.is_empty() => {
-                let _ = other;
-                return Err(BasicError::UNDEFINED_LINE);
-            }
+            _ if text.is_empty() => return Err(BasicError::UNDEFINED_LINE),
             other => (other.addr(), other.addr()),
         };
         if text.is_empty() {

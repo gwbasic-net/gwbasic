@@ -1,0 +1,125 @@
+Ok
+10 DEF FNA(X)=X*2+Y:Y=3:PRINT FNA(4);X
+20 DEF FNB$(A$,B$)=B$+A$:PRINT FNB$("a","b"):C$=FNB$("x",FNB$("y","z")):PRINT C$
+30 DEF FNC=5:PRINT FNC:DEF FNI%(X)=X/3:PRINT FNI%(10)
+40 X=9:PRINT FNA(1);X:DEF FNP$(A$)=A$:Q$="lit":PRINT FNP$(Q$);LEN(FNP$(Q$))
+50 DEF FND#(X#)=X#/3:PRINT FND#(1)
+60 DEF FNR(N)=FNR(N-1):PRINT FNR(3)
+RUN
+ 11  0 
+ba
+zyx
+ 5 
+ 3 
+ 5  9 
+lit 3 
+ .3333333333333333 
+Out of memory in 60
+Ok
+NEW
+Ok
+DEF FNA(X)=X
+Illegal direct
+Ok
+10 DEF FNA(X)=X+:PRINT FNA(1)
+RUN
+Missing operand in 10
+Ok
+10 DEF FNA(X,Y)=X:PRINT FNA(1)
+RUN
+Syntax error in 10
+Ok
+10 DEF FNA(X,Y)=X:PRINT FNA(1)10 DEF FNA(X)=X:PRINT FNA("a")
+RUN
+Type mismatch in 10
+Ok
+10 DEF FNLONGNAMEDFUNCTION(PARAMETERONE)=PARAMETERONE^2:PRINT FNLONGNAMEDFUNCTION(3)
+RUN
+ 9 
+Ok
+10 DEF FNA(AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA,BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB,CCCCCCCCCCCCCCCCCCCCCCCCC)=1:PRINT FNA(1,2,3)
+RUN
+Illegal function call in 10
+Ok
+NEW
+Ok
+10 A$="":FOR I=1 TO 300:A$=A$+"x":NEXT
+RUN
+String too long in 10
+Ok
+PRINT LEN(A$);I;FRE(0);FRE("")
+ 255  256  27611  59996 
+Ok
+NEW
+Ok
+10 A$="":FOR I=1 TO 300:A$=A$+"x":NEXT
+RUN
+String too long in 10
+Ok
+PRINT LEN(A$);I;FRE(0);FRE("")
+ 255  256  27611  59996 
+Ok
+NEW
+Ok
+10 DIM A$(500):FOR I=1 TO 500:A$(I)=STR$(I)+STRING$(110,"z"):NEXT:PRINT FRE(0);A$(1)
+RUN
+ 1710 
+ 1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz
+Ok
+20 FOR I=1 TO 500:A$(I)=STR$(I)+STRING$(130,"z"):NEXT:PRINT FRE(0);A$(1)
+RUN
+ 1542 
+ 1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz
+Out of string space in 20
+Ok
+PRINT I;LEN(A$(I-1));FRE(0)
+ 77  133  117 
+Ok
+NEW
+Ok
+10 DIM A(20000)
+RUN
+Out of memory in 10
+Ok
+10 DIM A(200,200)
+RUN
+Out of memory in 10
+Ok
+10 A(3)=5:PRINT A(3):OPTION BASE 1
+RUN
+ 5 
+Duplicate Definition in 10
+Ok
+10 ON ERROR GOTO 100
+20 PRINT ASC(""):PRINT "rest"
+30 ERROR 77:PRINT "more"
+40 A=A+1:IF A<3 THEN ERROR 50 ELSE PRINT "ok"
+50 END
+100 IF ERR=5 THEN RESUME NEXT ELSE IF ERR=77 THEN RESUME 40 ELSE A=5:RESUME
+RUN
+rest
+ok
+Ok
+PRINT ERR;ERL
+ 0  40 
+Ok
+NEW
+Ok
+10 TRON:FOR I=1 TO 2:PRINT I
+20 NEXT:TROFF:PRINT "x":FOR I=1 TO 2
+30 NEXT
+RUN
+ 1 
+[20] 2 
+[20]x
+Ok
+10 LPRINT "hidden":PRINT LPOS(0);POS(0)
+20 PRINT 1E30*1E30;-1E30*1E30;1D300
+Overflow
+RUN
+ 1  4 
+Overflow
+ 1.701412E+38 Overflow
+-1.701412E+38  1.701411834604692D+38 
+NEXT without FOR in 30
+Ok

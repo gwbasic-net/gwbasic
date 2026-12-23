@@ -1,0 +1,183 @@
+Ok
+10 DIM A%(3),B$(2,2),C#(1):A%(0)=1:B$(2,2)="end":C#(1)=1/3:PRINT A%(0);B$(2,2);C#(1);VARPTR(A%(1))-VARPTR(A%(0));VARPTR(B$(0,1))-VARPTR(B$(0,0));VARPTR(B$(1,0))-VARPTR(B$(0,0))
+20 PRINT A[1];B$(5)
+RUN
+ 1 end .3333333432674408  2  9  3 
+ 0 
+Subscript out of range in 20
+Ok
+NEW
+Ok
+10 GOTO 20:PRINT "no"
+20 GOSUB 40:PRINT "a":GOSUB 40:PRINT "b"
+30 END
+40 PRINT "sub";:RETURN
+50 PRINT "never"
+RUN
+suba
+subb
+Ok
+10 GOSUB 100
+20 PRINT "not here"
+30 PRINT "here":END
+100 RETURN 30
+RUN
+here
+Ok
+NEW
+Ok
+10 FOR I=1 TO 3:FOR J=1 TO 2:PRINT I*J;:NEXT:NEXT:PRINT
+20 FOR I=10 TO 1 STEP -3:PRINT I;:NEXT I:PRINT I
+30 FOR X=0 TO 1 STEP .1:PRINT X;:NEXT:PRINT
+40 FOR I=1 TO 3:IF I=2 THEN 60
+50 NEXT:GOTO 70
+60 PRINT "jump":NEXT
+70 FOR I=1 TO 2:NEXT:PRINT I:NEXT
+RUN
+ 1  2  2  4  3  6 
+ 10  7  4  1 -2 
+ 0  .1  .2  .3  .4  .5  .6  .7000001  .8000001  .9000001 
+jump
+NEXT without FOR in 60
+Ok
+NEW
+Ok
+10 I=5:WHILE I:PRINT I;:I=I-1:WEND:PRINT "end"
+20 WHILE 0:PRINT "x":WHILE 1:WEND:WEND:PRINT "skip"
+30 WEND
+RUN
+ 5  4  3  2  1 end
+skip
+WEND without WHILE in 30
+Ok
+NEW
+Ok
+10 A=5:B=A:PRINT A=B;NOT A;-A^2;A MOD 3;A\2;1/3;2/3;1D0/3;1.5E10;123456789;.000123;1E-10
+20 PRINT 16777216;1234567.8;12345678;.1+.2;100000;1E7;9999999;99999999;&HFF;&O17
+30 PRINT 1.1#;1#/3;3.14159265358979;1D15;123456789012345678;1.5!
+RUN
+-1 -6 -25  2  2  .3333334  .6666667  .3333333333333333  1.5E+10  123456789 
+ .000123  1E-10 
+ 16777216  1234567.8  12345678  .3  100000  1E+07  9999999  99999999  255  15 
+ 1.1  .3333333333333333  3.14159265358979  1000000000000000 
+ 1.234567890123457D+17  1.5 
+Ok
+PRINT 32767+1;-32768-1;200*200;32767*2;7/2;-7\2;-7 MOD 3;7.5\2;7.5 MOD 2
+ 32768 -32769  40000  65534  3.5 -3 -1  4  0 
+Ok
+PRINT 1E38*10
+Overflow
+ 1.701412E+38 
+Ok
+PRINT -1E38*10
+Overflow
+-1.701412E+38 
+Ok
+PRINT 5\0
+Division by zero
+ 1.701412E+38 
+Ok
+PRINT 5 MOD 0
+Division by zero
+ 1.701412E+38 
+Ok
+PRINT 0/0
+Division by zero
+ 1.701412E+38 
+Ok
+PRINT SQR(2);EXP(1);LOG(10);SIN(1);COS(1);TAN(1);ATN(1);SQR(16)
+ 1.414214  2.718282  2.302585  .841471  .5403023  1.557408  .7853983  4 
+Ok
+PRINT EXP(89)
+Overflow
+ 1.701412E+38 
+Ok
+PRINT TAN(1.570796)
+ 3185561 
+Ok
+A$="abc":B$=A$:MID$(A$,1,1)="z":PRINT A$;B$
+zbcabc
+Ok
+A%=32768
+Overflow
+Ok
+A%=32767.4:PRINT A%:A%=32767.5
+ 32767 
+Overflow
+Ok
+A=1D40
+Overflow
+Overflow
+Ok
+A!=1.23456789#:PRINT A!
+ 1.234568 
+Ok
+PRINT 1.5 AND 2.5;1 AND "a"
+ 2 
+Type mismatch
+Ok
+IF "a" THEN PRINT 1
+Type mismatch
+Ok
+IF 1 PRINT 2
+Syntax error
+Ok
+GOTO
+Syntax error
+Ok
+GOSUB 5 6
+Undefined line number
+Ok
+PRINT "unclosed
+unclosed
+Ok
+PRINT 'comment
+
+Ok
+REM x:PRINT 1
+Ok
+A=1:'x:PRINT 1
+Ok
+?"q":?1;
+q
+ 1 
+Ok
+PRINT USING "#,###.##";1234.567;
+1,234.57
+Ok
+PRINT USING "**$#,###.##-";-1234.5
+**$1,234.50-
+Ok
+PRINT USING "##.##^^^^";1234.5,-.0012
+ 1.23E+03-1.20E-03
+Ok
+PRINT USING "!!";"ab","cd"
+ac
+Ok
+PRINT USING "_!#_#";5
+!5#
+Ok
+PRINT USING "&#";"n=";7;"m=";8
+n=7m=8
+Ok
+NEXT I
+NEXT without FOR
+Ok
+RETURN
+RETURN without GOSUB
+Ok
+WEND
+WEND without WHILE
+Ok
+READ A
+Out of DATA
+Ok
+RESTORE 5
+Undefined line number
+Ok
+ERASE A
+Illegal function call
+Ok
+DIM Z(5):DIM Z(5)
+Duplicate Definition
+Ok

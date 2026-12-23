@@ -247,7 +247,7 @@ pub fn s_mul(b: u32, fac: u32, ev: &mut Ev) -> u32 {
         Err(true) => return s_inf(neg, Event::Overflow, ev),
         Err(false) => return 0,
     };
-    let mut p = (s_man(b) as u64 * s_man(fac) as u64 >> 16) as u32;
+    let mut p = ((s_man(b) as u64 * s_man(fac) as u64) >> 16) as u32;
     if p >> 31 != 0 {
         exp = exp.wrapping_add(1);
         if exp == 0 {

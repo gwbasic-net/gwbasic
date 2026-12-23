@@ -38,8 +38,8 @@ for i, (w, g) in enumerate(zip(want, got)):
     for nm, x, y in zip(names, w.split("|"), g.split("|")):
         tot[nm] += 1
         # the oracle traps overflow as an error where the port returns infinity
-        # 02000001 is 1/infinity, from a negative power that underflows
-        if x == "ERR" and (set(y[2:]) <= set("F7") or y == "02000001"): continue
+        # 02000001 and 02800001 are 1/infinity, from a negative power that underflows
+        if x == "ERR" and (set(y[2:]) <= set("F7") or y in ("02000001", "02800001")): continue
         if x != y:
             bad[nm] += 1
             ex[nm].append((f"{a:016X}", f"{b:016X}", "oracle " + x, "ours " + y))
@@ -74,3 +74,4 @@ referee()
 for nm in names:
     print(f"{nm:7} {tot[nm]-bad[nm]}/{tot[nm]}")
     for e in ex[nm][:4]: print("     ", *e)
+sys.exit(1 if bad else 0)

@@ -1,0 +1,25 @@
+Ok
+PRINT (-126.75)^(-2051)
+Overflow
+-5.877472E-39 
+Ok
+PRINT (-126.75)^(-2052)
+Overflow
+ 5.877472E-39 
+Ok
+PRINT 126.75^(-2051)
+Overflow
+ 5.877472E-39 
+Ok
+PRINT (-126.75)^2051
+Overflow
+-1.701412E+38 
+Ok
+PRINT (-2)^(-127)
+Overflow
+-5.877472E-39 
+Ok
+PRINT (-2)^(-129)
+Overflow
+-5.877472E-39 
+Ok

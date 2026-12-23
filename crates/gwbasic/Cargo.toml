@@ -1,0 +1,9 @@
+[package]
+name = "gwbasic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gw-core = { path = "../gw-core" }
+libc = "0.2"

@@ -1,6 +1,12 @@
 pub mod crunch;
 pub mod error;
+mod eval;
+pub mod interp;
+pub mod io;
 pub mod list;
 pub mod mbf;
+mod print;
 pub mod program;
+mod run;
 pub mod tokens;
+pub mod vars;

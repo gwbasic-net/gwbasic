@@ -43,7 +43,7 @@ pub fn sqr(x: u32) -> R {
         }
     }
     let man = ((root >> 1) + (root & 1)) as u32;
-    Ok(((e >> 1) + 0x40 + odd) as u32 * 0x100_0000 | man & 0x7F_FFFF)
+    Ok((((e >> 1) + 0x40 + odd) as u32 * 0x100_0000) | man & 0x7F_FFFF)
 }
 
 /// $EXP

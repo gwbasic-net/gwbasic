@@ -1,0 +1,78 @@
+Ok
+10 READ A,B$,C%:PRINT A;B$;C%:RESTORE 30:READ D$:PRINT D$
+20 DATA 1," x ", 7
+30 DATA hello world  ,,q:DATA 5
+40 READ A$,B$:PRINT "[";A$;"]";B$:READ X:READ Y
+RUN
+ 1  x  7 
+hello world
+[]q
+Out of DATA in 40
+Ok
+NEW
+Ok
+10 READ X
+20 DATA abc
+RUN
+Syntax error in 20
+Ok
+20 DATA abc20 DATA 10
+10 SWAP A,B
+RUN
+Illegal function call in 10
+Ok
+10 A=1:B=2:SWAP A,B:PRINT A;B:A$="x":B$="y":SWAP A$,B$:PRINT A$;B$:SWAP A,B$
+RUN
+ 2  1 
+yx
+Type mismatch in 10
+Ok
+10 DIM A(5):ERASE A:DIM A(6):DIM A(7)
+RUN
+Duplicate Definition in 10
+Ok
+NEW
+Ok
+10 DIM A(200,200)
+RUN
+Out of memory in 10
+Ok
+10 DIM A(200,200,200)
+RUN
+Out of memory in 10
+Ok
+10 DIM A%(32767)
+RUN
+Out of memory in 10
+Ok
+10 DIM A%(16000),B%(16000):PRINT FRE(0)
+RUN
+Out of memory in 10
+Ok
+DELETE
+Ok
+LIST
+Ok
+10 PRINT 1:2
+20 DATA 1,2,"3
+30 READ A,B,C$:PRINT A;B;C$
+RUN
+ 1 
+Syntax error in 10
+Ok
+10 PRINT 1:210
+RUN
+ 1  2 3
+Ok
+LIST 15
+Ok
+LIST 40-
+Ok
+LIST -5
+Ok
+LIST 20,30
+Type mismatch
+Ok
+PRINT 7
+ 7 
+Ok

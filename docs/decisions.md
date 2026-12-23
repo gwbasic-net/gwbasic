@@ -15,6 +15,9 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 2 | TIMER, ERDEV, CHDIR, MKDIR, RMDIR, SHELL, ENVIRON, VIEW, WINDOW, PMAP, PALETTE, PCOPY, LOCK, UNLOCK and EXTERR are reserved words | the first eleven have slots in `STMDSX` but no spelling, the rest are absent |
 | 3 | `DELETE n-` deletes to the end | looks for line 65530 and fails |
 | 4 | Error 70 is "Permission Denied"; 75, 76 and 77 exist | "Disk write protected"; table ends at 74 |
+| 7 | `RANDOMIZE x` with a single or double takes the XOR of the number's two high words as the seed, so `RANDOMIZE 1` and `RANDOMIZE 1!` differ; a string is "Illegal function call" | converts to integer |
+| 8 | An array too large for 64K is "Out of memory" | "Subscript out of range" (`BSERR`) |
+| 9 | RESUME outside a handler also switches ON ERROR off; RESUME sets ERR to 0 | neither |
 
 ## Settled by 3.23 in favor of the source, where PC-BASIC differs
 
@@ -37,13 +40,18 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 |---|---|---|
 | 5 | Line references are never turned into pointers (`PTRCON`) inside the program. Only a PEEK of a running program could tell | `SCCLIN`, `SCCPTR` |
 | 6 | RENUM ignores bytes inside strings and remarks. The source scans them too, so a control character there can be taken for a line number | `SCNPGM` |
+| 10 | `DATE$=` refuses days a month does not have, as DOS does. DOSBox accepts them, so this is not checked against 3.23 | DOS function 2Bh |
+| 11 | Statements that are not there yet stop with error 73, "Advanced Feature" | |
 
 ## How it was checked, all against 3.23
 
-- `compare_mbf.py`: 6,000 random operand pairs through single and double `+ - * /`, SQR, EXP, LOG,
+- `compare_mbf.py`: 6,000 random operand pairs (seeds 1 to 6) through single and double `+ - * /`, SQR, EXP, LOG,
   SIN, COS, TAN, ATN, `^`, INT, CINT, CSNG and PRINT. No bit differs.
 - `compare_fmt.py`: 1,760 PRINT USING fields and 1,280 numeric constants. No difference.
 - `compare_crunch.py`: 12,047 lines, comparing the bytes SAVE writes and the listing. No
   difference. Lines with an overflowing `&H` or `&O` constant are left out.
 - `error.rs`: ERROR 1 to 85.
 - `tests/tokenizer/*.tsv` are goldens from 3.23.
+- `tests/sessions/*.in` are typed into 3.23 by `tools/oracle/record.sh`, and what it shows is kept
+  in the `.out` file next to it. `cargo test` types the same into the port. The expression stack
+  limit was measured this way too, with nested parentheses.

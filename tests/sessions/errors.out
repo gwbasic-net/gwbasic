@@ -1,0 +1,101 @@
+Ok
+10 ON ERROR GOTO 100
+20 PRINT 1/0;"after"
+30 X%=40000
+40 A=1E38*10:PRINT A
+50 PRINT VAL("1E99")
+60 READ Q
+70 RESUME
+80 PRINT 5\0;5 MOD 0
+90 END
+100 PRINT "TRAP";ERR;ERL:RESUME NEXT
+RUN
+TRAP 11  20 
+TRAP 6  30 
+TRAP 6  40 
+ 0 
+TRAP 6  50 
+TRAP 4  60 
+RESUME without error in 70
+Ok
+PRINT 1/0
+Division by zero
+ 1.701412E+38 
+Ok
+LIST 50
+50 PRINT VAL("1E99")
+Ok
+NEW
+Ok
+10 ON ERROR GOTO 100
+20 ERROR 200
+30 END
+100 ERROR 201
+RUN
+Unprintable error in 100
+Ok
+NEW
+Ok
+10 ON ERROR GOTO 100
+20 ERROR 200
+100 ON ERROR GOTO 0
+RUN
+Unprintable error in 20
+Ok
+NEW
+Ok
+10 ON ERROR GOTO 100
+20 ERROR 200
+100 PRINT "X"
+RUN
+X
+No RESUME in 100
+Ok
+NEW
+Ok
+10 ERROR 200
+RUN
+Unprintable error in 10
+Ok
+CONT
+Unprintable error in 10
+Ok
+NEW
+Ok
+10 PRINT 1:STOP
+20 PRINT 2
+RUN
+ 1 
+Break in 10
+Ok
+A=5
+Ok
+CONT
+ 2 
+Ok
+RUN
+ 1 
+Break in 10
+Ok
+15 REM
+CONT
+Can't continue
+Ok
+10 TRON
+20 PRINT 3:PRINT 4
+RUN
+[15][20] 3 
+ 4 
+Ok
+TROFF
+Ok
+NEW
+Ok
+10 PRINT FNX(1)
+20 DEF FNX(A)=A
+RUN
+Undefined user function in 10
+Ok
+A$="A"+"B"+("C"+("D"+("E"+("F"+("G"+("H"+("I"+("J"+("K"+("L"+"M"))))))))))
+String formula too complex
+Ok

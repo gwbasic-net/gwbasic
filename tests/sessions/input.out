@@ -1,0 +1,47 @@
+Ok
+10 INPUT A,B$
+20 PRINT A;B$
+RUN
+? 1E99,X
+Overflow
+?Redo from start
+? 1,
+ 1 
+Ok
+RUN
+? 
+?Redo from start
+? RUN
+?Redo from start
+? 1
+?Redo from start
+? 1,"abc"x
+?Redo from start
+? 1," q "
+ 1  q 
+Ok
+10 INPUT;"P",A
+20 PRINT "|";A
+RUN
+P5| 5 
+Ok
+10 INPUT "P";A(2):PRINT A(2)
+RUN
+P? 7
+ 7 
+| 0 
+Ok
+10 LINE INPUT;A$
+20 PRINT "|";A$
+RUN
+abc|abc
+Ok
+10 INPUT A%
+20 PRINT A%
+RUN
+? 40000
+Overflow in 10
+Ok
+PRINT LEN(DATE$);LEN(TIME$)
+ 10  8 
+Ok

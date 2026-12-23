@@ -1,0 +1,84 @@
+Ok
+10 REM test
+20 PRINT 1
+30 PRINT 2
+RENUM 100
+Ok
+LIST
+100 REM test
+110 PRINT 1
+120 PRINT 2
+Ok
+LIST 110
+110 PRINT 1
+Ok
+LIST 110-
+110 PRINT 1
+120 PRINT 2
+Ok
+LIST -110
+100 REM test
+110 PRINT 1
+Ok
+LIST .
+110 PRINT 1
+Ok
+LIST
+100 REM test
+110 PRINT 1
+120 PRINT 2
+Ok
+100
+LIST
+110 PRINT 1
+120 PRINT 2
+Ok
+300 GOTO 5
+RENUM
+Undefined line 5 in 300
+Ok
+RENUM 10,20,0
+Illegal function call
+Ok
+DELETE 5
+Illegal function call
+Ok
+DELETE
+Ok
+NEW
+Ok
+LIST
+Ok
+RUN 100
+Undefined line number
+Ok
+GOTO 10
+Undefined line number
+Ok
+10 PRINT "A":GOTO 30
+20 PRINT "B"
+30 PRINT "C":RETURN
+GOSUB 20:PRINT "BACK"
+B
+C
+BACK
+Ok
+FOR I=1 TO 3:PRINT I;:NEXT
+ 1  2  3 
+Ok
+WHILE J<3:J=J+1:PRINT J;:WEND
+ 1  2  3 
+Ok
+PRINT I;J
+ 4  3 
+Ok
+NEXT
+NEXT without FOR
+Ok
+70000 PRINT
+Syntax error
+Ok
+65529 REM
+65530 REM
+Syntax error
+Ok

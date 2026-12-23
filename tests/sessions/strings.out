@@ -1,0 +1,138 @@
+Ok
+ERASE Q
+Illegal function call
+Ok
+WRITE 1,-2,"a";3.5
+1,-2,"a",3.5
+Ok
+WRITE
+
+Ok
+PRINT USING "##.## ! & \  \";1.5;"ab";"cd";"efghij"
+ 1.50 a cd efgh
+Ok
+PRINT USING "a_#b##c";5;6
+a#b 5ca#b 6c
+Ok
+PRINT USING "abc";1
+abc
+Illegal function call
+Ok
+PRINT USING "";1
+Illegal function call
+Ok
+PRINT USING "##";
+Missing operand
+Ok
+PRINT USING "+ # x";-3,
++ %-3 x
+Ok
+PRINT "<"
+<
+Ok
+PRINT USING "#########################";1
+Illegal function call
+Ok
+PRINT USING "\  \";5
+Type mismatch
+Ok
+PRINT USING "##";"a"
+Type mismatch
+Ok
+DEFINT A-C,X:A=1.6:PRINT A:DEFSTR S:S="q":PRINT S
+ 2 
+q
+Ok
+DEFINT C-A
+Syntax error
+Ok
+DEFINT 5
+Syntax error
+Ok
+MID$(Z$,1)="a"
+Illegal function call
+Ok
+Z$="hello":MID$(Z$,2,2)="XYZ":PRINT Z$:MID$(Z$,6)="a"
+hXYlo
+Illegal function call
+Ok
+MID$(Z$,5)="abc":PRINT Z$
+hXYla
+Ok
+PRINT LEFT$("abc",2);RIGHT$("abc",2);MID$("abc",2);MID$("abc",4);"|"
+abbcbc|
+Ok
+PRINT INSTR("hello","l");INSTR(4,"hello","l");INSTR("","");INSTR("a","");INSTR(2,"a","")
+ 3  4  0  1  0 
+Ok
+PRINT STRING$(3,"ab");STRING$(2,65);SPACE$(2);"|";CHR$(65);ASC("a")
+aaaAA  |A 97 
+Ok
+PRINT HEX$(-1);OCT$(8);HEX$(65535);HEX$(65536)
+FFFF10FFFF
+Overflow
+Ok
+PRINT VAL("12abc");VAL("&HFF");VAL("");VAL(" - 5");VAL("&O17");VAL("1E2");VAL("&H12345")
+ 12  255  0 -5  15  100 
+Overflow
+Ok
+PRINT STR$(5);STR$(-5);LEN(STR$(1.5))
+ 5-5 4 
+Ok
+PRINT CVI(MKI$(5));CVS(MKS$(1.5));CVD(MKD$(2.5));CVI("a")
+ 5  1.5  2.5 
+Illegal function call
+Ok
+PRINT VARPTR(NOTTHERE)
+Illegal function call
+Ok
+PRINT STR$("a")
+Type mismatch
+Ok
+PRINT 1=1=1;1<>2;1><2;1=>2;1==1
+ 0 -1 -1  0 
+Syntax error
+Ok
+PRINT 2^3^2;-2^2;NOT 1+1;5 MOD 3*2;7\2*2;1 OR 2 AND 4;5 IMP 3;5 EQV 3;5 XOR 3
+ 64 -4 -3  5  1  1 -5 -7  6 
+Ok
+PRINT "a"+1
+Type mismatch
+Ok
+PRINT 1+"a"
+Type mismatch
+Ok
+PRINT "a"<"b";"a"<"ab";"B">"A"
+-1 -1 -1 
+Ok
+PRINT 32768 AND 1
+Overflow
+Ok
+PRINT INT(-1.5);FIX(-1.5);SGN(-3);ABS(-32768);CINT(1.5);CINT(2.5);CINT(40000)
+-2 -1 -1  32768  2  3 
+Overflow
+Ok
+PRINT CHR$(256)
+Illegal function call
+Ok
+PRINT (((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))
+Out of memory
+Ok
+PRINT ASC("")
+Illegal function call
+Ok
+PRINT 5(3)
+ 5  3 
+Ok
+PRINT A(1,2,3)
+ 0 
+Ok
+PRINT A(1)
+Subscript out of range
+Ok
+PRINT Q(11)
+Subscript out of range
+Ok
+PRINT Q(-1)
+Illegal function call
+Ok

@@ -20,7 +20,7 @@ fn hd(x: u64) -> String {
 fn main() {
     let data = std::fs::read(std::env::args().nth(1).unwrap()).unwrap();
     let mut out = std::io::BufWriter::new(std::io::stdout());
-    for r in data.chunks_exact(16) {
+    for r in data.as_chunks::<16>().0 {
         let (da, db) = (
             u64::from_le_bytes(r[..8].try_into().unwrap()),
             u64::from_le_bytes(r[8..].try_into().unwrap()),

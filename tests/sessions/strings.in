@@ -1,0 +1,43 @@
+ERASE Q
+WRITE 1,-2,"a";3.5
+WRITE
+PRINT USING "##.## ! & \  \";1.5;"ab";"cd";"efghij"
+PRINT USING "a_#b##c";5;6
+PRINT USING "abc";1
+PRINT USING "";1
+PRINT USING "##";
+PRINT USING "+ # x";-3,
+PRINT "<"
+PRINT USING "#########################";1
+PRINT USING "\  \";5
+PRINT USING "##";"a"
+DEFINT A-C,X:A=1.6:PRINT A:DEFSTR S:S="q":PRINT S
+DEFINT C-A
+DEFINT 5
+MID$(Z$,1)="a"
+Z$="hello":MID$(Z$,2,2)="XYZ":PRINT Z$:MID$(Z$,6)="a"
+MID$(Z$,5)="abc":PRINT Z$
+PRINT LEFT$("abc",2);RIGHT$("abc",2);MID$("abc",2);MID$("abc",4);"|"
+PRINT INSTR("hello","l");INSTR(4,"hello","l");INSTR("","");INSTR("a","");INSTR(2,"a","")
+PRINT STRING$(3,"ab");STRING$(2,65);SPACE$(2);"|";CHR$(65);ASC("a")
+PRINT HEX$(-1);OCT$(8);HEX$(65535);HEX$(65536)
+PRINT VAL("12abc");VAL("&HFF");VAL("");VAL(" - 5");VAL("&O17");VAL("1E2");VAL("&H12345")
+PRINT STR$(5);STR$(-5);LEN(STR$(1.5))
+PRINT CVI(MKI$(5));CVS(MKS$(1.5));CVD(MKD$(2.5));CVI("a")
+PRINT VARPTR(NOTTHERE)
+PRINT STR$("a")
+PRINT 1=1=1;1<>2;1><2;1=>2;1==1
+PRINT 2^3^2;-2^2;NOT 1+1;5 MOD 3*2;7\2*2;1 OR 2 AND 4;5 IMP 3;5 EQV 3;5 XOR 3
+PRINT "a"+1
+PRINT 1+"a"
+PRINT "a"<"b";"a"<"ab";"B">"A"
+PRINT 32768 AND 1
+PRINT INT(-1.5);FIX(-1.5);SGN(-3);ABS(-32768);CINT(1.5);CINT(2.5);CINT(40000)
+PRINT CHR$(256)
+PRINT (((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))
+PRINT ASC("")
+PRINT 5(3)
+PRINT A(1,2,3)
+PRINT A(1)
+PRINT Q(11)
+PRINT Q(-1)
