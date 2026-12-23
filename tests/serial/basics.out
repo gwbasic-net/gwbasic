@@ -1,0 +1,10 @@
+ 0  256 -1 
+ 16  240  0 
+<one, two>
+ 7  0 
+ 0 <12><quoted, text>
+ 9  0 
+ 0  32  112  108  97  105  110  32  13  10  0  26  255  97  98  13  10 -1 
+ 1 
+sent HELLO\x05\x05\x05A         1  2 \rB\r\nC\tD\r1,\"X\"\r 3.1\rxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\r0123456789\r\nABCDEFGHIJ\r\nKLM\r    T   S\r
+signals ,RTS DTR,

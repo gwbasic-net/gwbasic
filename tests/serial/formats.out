@@ -1,0 +1,25 @@
+len
+E 5  38 
+len2
+ 97  98  13  10  99  100  2 
+ 0 
+x
+y 7 
+
+zz 3 
+ 12  0 
+a b|c 11  0 
+"d",e 5 
+fgh 2  254 
+done
+E 5  45 
+p21
+p20
+E 5  45 
+g21
+ 3757 
+E 54  46 
+E 54  46 
+field
+sent asc\rt\tx\r\x1abin\r\nt\tx\r\n12345678\r\n 1                2 \r\nlf\r\ncrlf\r\n\ny\r\n12345\r\n\n678\r\n1234567\r\n89\r 1     \r\n       \r 2 \r\x05\x1a\x05\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00q             r\r\"s\",2\r
+signals ,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,

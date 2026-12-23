@@ -1,0 +1,3 @@
+one, two\r\nthree\r
+12,"quoted, text"  , plain \r\n
+\x00\x1a\xffab\r\n

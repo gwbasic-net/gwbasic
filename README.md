@@ -32,9 +32,9 @@ All statements and functions of GW-BASIC 3.23 are there, with these limits. "Don
 | PEEK, POKE, DEF SEG, BSAVE, BLOAD, VARPTR | done for the addresses below |
 | ENVIRON, ENVIRON$, SHELL | done; SHELL runs the Mac's commands, not those of DOS |
 | LPRINT, LLIST, "LPT1:" | partial: accepted, but nothing is printed |
-| PEN, STICK, STRIG, COM, MOTOR, ERDEV, EXTERR, LCOPY, and ON PEN, ON STRIG, ON COM | accepted; there is no such device, so the values are those of a PC without one, and the events never come |
+| PEN, STICK, STRIG, MOTOR, ERDEV, EXTERR, LCOPY, and ON PEN, ON STRIG | accepted; there is no such device, so the values are those of a PC without one, and the events never come |
 | IOCTL, LOCK, UNLOCK | the same errors as in 3.23 without such a device and without SHARE |
-| OPEN "COM1:" | not supported |
+| OPEN "COM1:" and "COM2:", COM(n) and ON COM(n) | done, for the device given with `-com1` or `-com2`; see Serial ports |
 | CALL, USR, INP, OUT, WAIT | not supported: "Illegal function call", after a line that says why. INP and OUT know the two EGA registers below |
 
 ### Memory
@@ -109,10 +109,26 @@ but programs run and can still save their pictures with BSAVE.
 
 If the input or output is a pipe or a file, gwbasic reads and writes plain lines instead.
 
+## Serial ports
+
+COM1: and COM2: are the Mac's serial devices, which you name when you start gwbasic. Without that,
+OPEN is a "Device Unavailable". `ls /dev/cu.*` shows the devices:
+
+    gwbasic -com1 /dev/cu.usbserial-1410 terminal.bas
+
+    10 OPEN "COM1:9600,N,8,1" AS #1
+    20 IF LOC(1)>0 THEN PRINT INPUT$(LOC(1),#1);
+    30 A$=INKEY$: IF A$<>"" THEN PRINT #1,A$;
+    40 GOTO 20
+
+Speed (75 to 19200), parity (N, E, O, M, S), data and stop bits, and RS, CS, DS, CD, LF, BIN, ASC and PE are as in
+GW-BASIC. As there, OPEN fails with "Device Timeout" when the other end does not raise CTS and DSR. For a cable with
+only three wires, add `,CS,DS`: `OPEN "COM1:9600,N,8,1,CS,DS" AS #1`.
+
 ## Tests
 
-`cargo test` needs nothing else. `tests/sessions`, `tests/files`, `tests/screens`, `tests/graphics`, `tests/events`, `tests/keys` and `tests/programs` hold what the real 3.23 showed and wrote for the
-same input; `tools/oracle/record.sh`, `screens.py` and `programs.py` record it again, given DOSBox and your own copy of GWBASIC.EXE.
+`cargo test` needs nothing else. `tests/sessions`, `tests/files`, `tests/screens`, `tests/graphics`, `tests/events`, `tests/keys`, `tests/serial` and `tests/programs` hold what the real 3.23 showed and wrote for the
+same input; `tools/oracle/record.sh`, `screens.py`, `programs.py` and `serial.py` record it again, given DOSBox and your own copy of GWBASIC.EXE.
 
 `tests/games` has 47 of the "BASIC Computer Games", played with random answers in both.
 

@@ -67,6 +67,10 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 34 | ENVIRON has as much room as it needs, and starts with the Mac's variables. 3.23 is soon "Out of memory" | |
 | 35 | `SHELL "command"` shows the output on BASIC's screen, and the command cannot ask for input. SHELL alone gives the terminal to a shell until `exit` | |
 | 36 | Num Lock and Caps Lock in the first character of KEY 15 to 20 are ignored: a terminal does not tell | |
+| 37 | CLOSE sends what PRINT# has written to a port. 3.23 forgets what is still in its buffer | `COMCLS` |
+| 38 | A port does not lose bytes when more than 255 wait. LOC stays at 255 then, and "Communication Buffer Overflow" never comes, nor "Device I/O Error" for a wrong parity | `CKCMER` |
+| 39 | A second OPEN of the same port is "File already open", as in the source. 3.23 hung in DOSBox | `ERFAO1` |
+| 40 | BASIC finds the bytes from a port in bursts, not one by one. So ON COM counts them and has one GOSUB for each, as 3.23 does on a slow line, until all are read | `POLCOM` |
 
 ## Events
 
@@ -81,6 +85,23 @@ BINTRP.MAC, which handles them, is not in Microsoft's release. Measured on 3.23,
   and Alt, but KEY 15 to 20 only with those given. During INPUT they are ordinary keys. KEY(0) does nothing.
 - ON PLAY(n) happens when PLAY(0) goes from n or more to less, for background music only.
 - `ON KEY(n) GOSUB` without a line number is the same as GOSUB 0.
+
+## Serial ports
+
+GIOCOM.ASM is the source, without the part that talks to the chip. 3.23 was joined to a script through DOSBox's
+null modem (`tools/oracle/serial.py`). It differs from the source in these:
+
+- Lines end with CR alone, or CR and LF with BIN or LF. A line that is full gets CR and LF, with LF one more. Each CR
+  in the text gets a LF with LF, but LFs in the text are never dropped. BIN counts no columns.
+- An 8 bit byte cannot have parity. The defaults are E and 7, so `"COM1:9600,,8"` is a "Bad file name". So is
+  a comma at the end, and a speed that is not one of 75, 110, 150, 300, 600, 1200, 1800, 2400, 4800, 9600 and 19200.
+- PE is a new option.
+- INPUT# and LINE INPUT# leave the LF behind a CR for the next one.
+- LOF is 256 less LOC. GET and PUT take the number of bytes, at most the record's length.
+- FOR APPEND opens, but every PRINT# is a "Bad file mode". FOR OUTPUT allows EOF.
+- ON COM sees bytes when they come in, not that some are waiting, as the source does.
+- SAVE with `,A` and LIST to a port send CR at the end of lines and then Ctrl-Z. LOAD from a port reads up to it; that and a
+  program in binary were not compared.
 
 ## Graphics
 

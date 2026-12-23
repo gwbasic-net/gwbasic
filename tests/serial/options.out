@@ -1,0 +1,49 @@
+9600,,8,1E 64  20 
+ ok
+,N,8,1 ok
+9600,N,,1 ok
+9600,,,1 ok
+9600,E 64  20 
+ ok
+9600,,E 64  20 
+ ok
+,E 64  20 
+ ok
+,,8E 64  20 
+ ok
+9600,N,8,1,,LFE 64  20 
+ ok
+9600,N,8,,LF ok
+9600,N,8,1,CS ok
+9600,N,8,1,CS65535 ok
+9600,N,8,1,CS65536 ok
+9600,N,8,1,CS 500 ok
+9600,N,8,1,LF,LF ok
+9600,N,8,1,RS1E 64  20 
+ ok
+9600,N,8,1,ASC,LF ok
+9600,O,8E 64  20 
+ ok
+9600,E,8,1E 64  20 
+ ok
+9600,M,8E 64  20 
+ ok
+9600,S,7 ok
+9600,N,7 ok
+9600,N,6 ok
+9600,N,5 ok
+9600,E,6,2 ok
+9600,N,5,1.5 ok
+9600,N,5,2 ok
+9600,N,8,1.E 64  20 
+ ok
+9600,n,8,1,bin ok
+150 ok
+600 ok
+1200 ok
+2400 ok
+4800 ok
+1800 ok
+9600,N,8,1,PE,LF,CS,DS,CD,RS ok
+sent \x1a
+signals ,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,,RTS DTR,, DTR,

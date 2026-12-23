@@ -8,6 +8,7 @@ use crate::interp::{Column, Interp, Out, Stop, DIRECT, R};
 use crate::io::{Access, File, FsError};
 use crate::mbf::{Ev, Num};
 use crate::program::{Find, TXTTAB};
+use crate::serial::Com;
 use crate::tokens as t;
 use crate::vars::{Name, BUF, DBL, STR};
 
@@ -61,12 +62,15 @@ pub(crate) enum Device {
     Keyboard,
     /// NUL
     Nothing,
+    Com(Com),
 }
 
 /// What a file name stands for.
 enum Target {
     Disk(String),
     Device(Device),
+    /// COM1: or COM2:, and its options
+    Com(u8, String),
 }
 
 /// FDB: an open file.
@@ -96,6 +100,20 @@ pub(crate) struct Open {
 impl Open {
     pub(crate) fn is(&self, n: u8) -> bool {
         self.num == n
+    }
+
+    pub(crate) fn com(&mut self) -> Option<&mut Com> {
+        match &mut self.device {
+            Device::Com(c) => Some(c),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn com_number(&self) -> Option<u8> {
+        match &self.device {
+            Device::Com(c) => Some(c.number),
+            _ => None,
+        }
     }
 
     fn size(&mut self) -> u64 {
@@ -207,11 +225,14 @@ impl Interp {
             "NUL" => Device::Nothing,
             "" => return Err(BAD_NUMBER),
             _ => {
+                for n in 1..=2 {
+                    if up.starts_with(&format!("COM{n}:")) {
+                        return Ok(Target::Com(n, name[5..].into()));
+                    }
+                }
                 let bare = match up.find(':') {
                     Some(1) if up.as_bytes()[0].is_ascii_uppercase() => &name[2..],
-                    Some(_) if up.starts_with("COM") || up.starts_with("LPT") => {
-                        return Err(BasicError(68).into())
-                    }
+                    Some(_) if up.starts_with("LPT") => return Err(BasicError(68).into()),
                     Some(_) => return Err(BAD_NUMBER),
                     None => name,
                 };
@@ -316,6 +337,9 @@ impl Interp {
                 }
                 (d, String::new())
             }
+            Target::Com(port, options) => {
+                (Device::Com(self.open_com(port, &options)?), String::new())
+            }
             Target::Disk(name) => {
                 let key = self.fs.key(&name);
                 if mode == Mode::Output || mode == Mode::Append {
@@ -327,11 +351,13 @@ impl Interp {
         let width = match device {
             Device::Screen => self.screen.width,
             Device::Printer => self.printer.width,
+            Device::Com(ref c) => self.com_width[usize::from(c.number - 1)],
             _ => 255,
         };
         let mut f = Open {
             num: n,
-            mode: if mode == Mode::Append {
+            // 3.23 opens a port for APPEND, but then nothing can be done with it.
+            mode: if mode == Mode::Append && !matches!(device, Device::Com(_)) {
                 Mode::Output
             } else {
                 mode
@@ -373,6 +399,13 @@ impl Interp {
             return Ok(());
         };
         let mut f = self.files.remove(i);
+        let input = f.mode == Mode::Input;
+        if let Some(c) = f.com() {
+            if c.is_text() && !input {
+                c.port.write(&[EOT])?;
+            }
+            return Ok(());
+        }
         if f.mode == Mode::Output {
             f.ahead.push(EOT);
             f.at += 1;
@@ -412,6 +445,10 @@ impl Interp {
         let Some(f) = self.files.iter_mut().find(|f| f.num == n) else {
             return;
         };
+        if let Device::Com(com) = &mut f.device {
+            com.put(c, &mut f.column.pos, f.column.width);
+            return;
+        }
         let result = if f.mode == Mode::Random {
             if f.inside >= f.record {
                 Err(BasicError(50))
@@ -446,6 +483,9 @@ impl Interp {
         self.io_error = None;
         let done = print(self);
         self.output = Out::Screen;
+        if let Some(c) = self.opened(n)?.com() {
+            c.send()?;
+        }
         done?;
         self.io_error.take().map_or(Ok(()), |e| Err(e.into()))
     }
@@ -462,6 +502,9 @@ impl Interp {
             .ok_or(BAD_NUMBER)?;
         if let Some(c) = f.back.take() {
             return Ok(Some(c));
+        }
+        if f.com().is_some() {
+            return self.com_byte(n);
         }
         if matches!(f.device, Device::Keyboard) {
             return self.con.wait_key().map(Some).ok_or(Stop::Break);
@@ -556,7 +599,8 @@ impl Interp {
                 }
             }
         }
-        if line_end {
+        // A port is not asked for the LF, which may never come.
+        if line_end && self.opened(n)?.com().is_none() {
             match self.get_byte(n) {
                 Ok(Some(10) | None) => {}
                 Ok(Some(c)) => self.give_back(n, c),
@@ -627,6 +671,9 @@ impl Interp {
             // The program file is closed here, and 3.23 says 0.
             return Ok(Num::Int(0));
         }
+        if self.opened(n)?.com().is_some() {
+            return self.com_function(f, n);
+        }
         let f_ = self.opened(n)?;
         Ok(match f {
             0xA3 => {
@@ -665,6 +712,49 @@ impl Interp {
         })
     }
 
+    /// COMEOF, COMLOC and COMLOF
+    fn com_function(&mut self, f: u8, n: u8) -> R<Num> {
+        let file = self.opened(n)?;
+        let back = i16::from(file.back.is_some());
+        let com = file.com().ok_or(BAD_MODE)?;
+        let (waiting, room) = (com.waiting() as i16 + back, com.room() as i16);
+        Ok(Num::Int(match f {
+            0xA3 if com.is_text() => {
+                // Waits for the next byte, because it may be the Ctrl-Z.
+                match self.get_byte(n)? {
+                    Some(c) => {
+                        self.give_back(n, c);
+                        0
+                    }
+                    None => -1,
+                }
+            }
+            0xA3 => -i16::from(waiting == 0),
+            0xA4 => waiting,
+            _ => room,
+        }))
+    }
+
+    /// COMRND: GET and PUT take a number of bytes, not of a record.
+    fn com_record(&mut self, n: u8, put: bool, count: Option<u64>) -> R<()> {
+        let record = self.opened(n)?.record;
+        let count = count.unwrap_or(record.into());
+        if count > record.into() {
+            return Err(ILLEGAL);
+        }
+        let a = usize::from(BLOCK + BLOCK_SIZE * u16::from(n - 1) + FIELDS);
+        for i in a..a + count as usize {
+            if put {
+                let c = self.mem.bytes[i];
+                let com = self.opened(n)?.com().ok_or(BAD_MODE)?;
+                com.port.write(&[c])?;
+            } else {
+                self.mem.bytes[i] = self.get_byte(n)?.unwrap_or(EOT);
+            }
+        }
+        Ok(())
+    }
+
     /// VARPTR(#n)
     pub(crate) fn file_block(&mut self) -> R<u16> {
         let n = self.file_number()?;
@@ -688,6 +778,9 @@ impl Interp {
         if self.accept(b',') {
             let v = self.formula()?;
             record = Some(whole(self.number(v)?).ok_or(BasicError(63))?);
+        }
+        if self.opened(n)?.com().is_some() {
+            return self.com_record(n, put, record);
         }
         let a = usize::from(BLOCK + BLOCK_SIZE * u16::from(n - 1) + FIELDS);
         let f = self.files.iter_mut().find(|f| f.num == n).ok_or(BAD_MODE)?;
@@ -853,8 +946,10 @@ impl Interp {
     }
 
     pub(crate) fn read_file(&mut self, name: &str) -> R<Vec<u8>> {
-        let Target::Disk(name) = self.named(name, Access::Read)? else {
-            return Err(BAD_MODE);
+        let name = match self.named(name, Access::Read)? {
+            Target::Disk(name) => name,
+            Target::Com(port, options) => return self.receive(port, &options),
+            Target::Device(_) => return Err(BAD_MODE),
         };
         let mut f = self.fs.open(&name, Access::Read)?;
         let mut data = vec![0; f.size() as usize];
@@ -863,12 +958,38 @@ impl Interp {
         Ok(data)
     }
 
+    /// A program in ASCII from a port, up to the Ctrl-Z.
+    fn receive(&mut self, port: u8, options: &str) -> R<Vec<u8>> {
+        let mut com = self.open_com(port, options)?;
+        let mut data = Vec::new();
+        loop {
+            match com.port.read() {
+                Some(EOT) => return Ok(data),
+                Some(c) => data.push(c),
+                None => com.port.wait(),
+            }
+            if self.con.broke() {
+                return Err(Stop::Break);
+            }
+        }
+    }
+
     /// Text for SAVE and LIST to a file or device.
     pub(crate) fn write_to(&mut self, name: &str, data: &[u8]) -> R<()> {
         match self.named(name, Access::Create)? {
             Target::Disk(name) => {
                 self.check_closed(&self.fs.key(&name))?;
                 Ok(self.fs.open(&name, Access::Create)?.write(0, data)?)
+            }
+            Target::Com(port, options) => {
+                let mut com = self.open_com(port, &options)?;
+                // Lines end with CR alone, but a program in binary has to stay as it is.
+                let text = !matches!(data.first(), Some(0xFE | 0xFF));
+                let data: Vec<u8> = match text {
+                    true => data.iter().copied().filter(|c| *c != 10).collect(),
+                    false => data.to_vec(),
+                };
+                Ok(com.port.write(&data)?)
             }
             Target::Device(d) => {
                 self.output = match d {

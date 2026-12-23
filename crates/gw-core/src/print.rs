@@ -81,6 +81,12 @@ impl Interp {
     /// CRDO
     pub(crate) fn crdo(&mut self) {
         match self.target() {
+            Out::File(n) if self.file(n).is_some_and(|f| f.com().is_some()) => {
+                let Some(f) = self.file(n) else { return };
+                if let Device::Com(com) = &mut f.device {
+                    com.newline(&mut f.column.pos);
+                }
+            }
             Out::File(_) => self.out(&[13, 10]),
             _ => self.out(&[13]),
         }

@@ -271,7 +271,11 @@ impl Interp {
                 self.printer.width = n.max(1);
                 Ok(())
             }
-            b"COM1:" | b"COM2:" => Ok(()),
+            // For the next OPEN
+            b"COM1:" | b"COM2:" => {
+                self.com_width[usize::from(name[3] - b'1')] = n;
+                Ok(())
+            }
             b"KYBD:" => Err(ILLEGAL),
             _ => Err(BAD_NAME),
         }

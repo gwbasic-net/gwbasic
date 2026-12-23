@@ -6,15 +6,19 @@ use gw_core::io::{Ask, Clock, Console, DateTime, Typed};
 use gw_core::terminal::Terminal;
 use gw_term::Term;
 use gwbasic::hostfs::HostFs;
+use gwbasic::serial::Devices;
 use gwbasic::sound::Speaker;
 use std::io::{BufRead, IsTerminal, Read, Write};
 use std::process::ExitCode;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-const USAGE: &str = "usage: gwbasic [-r] [program.bas]
+const USAGE: &str = "usage: gwbasic [-r] [-com1 device] [-com2 device] [program.bas]
   gwbasic              interactive
   gwbasic prog.bas     run the program, then go interactive
-  gwbasic -r prog.bas  run the program and exit";
+  gwbasic -r prog.bas  run the program and exit
+
+  -com1 device, -com2 device   the serial port for COM1: and COM2:, such as
+                               /dev/cu.usbserial-1410";
 
 /// Plain standard input and output, for pipes and files. If the output goes to a terminal,
 /// CLS and LOCATE work through escape sequences.
@@ -218,7 +222,7 @@ fn console(keep: bool, window: Window) -> Box<dyn Console> {
     Box::new(Stdio::new())
 }
 
-fn start(run_only: bool, file: Option<String>, window: Window) -> ExitCode {
+fn start(run_only: bool, file: Option<String>, ports: Devices, window: Window) -> ExitCode {
     let here = std::env::current_dir().unwrap_or_else(|_| ".".into());
     // Before the screen is taken over, so that this message can be read.
     let data = match &file {
@@ -241,6 +245,7 @@ fn start(run_only: bool, file: Option<String>, window: Window) -> ExitCode {
         Box::new(HostFs::new(here)),
     );
     basic.sound = Box::new(Speaker::system());
+    basic.ports = Box::new(ports);
     // Strings hold up to 255 characters.
     basic.environment = std::env::vars_os()
         .map(|(name, value)| [name.as_encoded_bytes(), b"=", value.as_encoded_bytes()].concat())
@@ -273,8 +278,17 @@ fn start(run_only: bool, file: Option<String>, window: Window) -> ExitCode {
 fn main() -> ExitCode {
     let mut run_only = false;
     let mut file = None;
-    for a in std::env::args().skip(1) {
+    let mut ports = Devices::default();
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
         match a.as_str() {
+            "-com1" | "-com2" => {
+                let Some(device) = args.next() else {
+                    eprintln!("{USAGE}");
+                    return ExitCode::from(2);
+                };
+                ports.0[usize::from(a.ends_with('2'))] = Some(device);
+            }
             "-r" => run_only = true,
             "-h" | "--help" => {
                 println!("{USAGE}");
@@ -301,7 +315,7 @@ fn main() -> ExitCode {
         .spawn(move || {
             #[cfg(feature = "graphics")]
             let _guard = guard;
-            start(run_only, file, window)
+            start(run_only, file, ports, window)
         })
         .expect("a thread");
     // Windows belong to the main thread.

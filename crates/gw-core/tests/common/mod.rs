@@ -107,7 +107,7 @@ fn clock() -> Fixed {
 
 type Shown = Rc<RefCell<Vec<u8>>>;
 
-fn start(input: &str, fs: Box<dyn FileSystem>) -> (Interp, Shown) {
+pub fn start(input: &str, fs: Box<dyn FileSystem>) -> (Interp, Shown) {
     let shown = Rc::new(RefCell::new(Vec::new()));
     let con = Script {
         keys: input.replace('\n', "\r").into_bytes(),

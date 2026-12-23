@@ -19,6 +19,7 @@ mod print;
 pub mod program;
 mod run;
 pub mod screen;
+pub mod serial;
 pub mod terminal;
 pub mod tokens;
 pub mod vars;

@@ -7,6 +7,7 @@
 # SNAPS.BIN in the same format. 0 and a scan code type an extended key.
 # AUDIO=1 records the speaker in audio.raw there, for compare_sound.py; the music then has to end
 # before the time limit.
+# SERIAL="nullmodem port:5000" joins COM1 to a TCP port, for serial.py.
 # GWARGS: command line for GWBASIC. T: time limit in seconds.
 #
 # Needs GWDOS, a folder with dosbox, its libraries in lib/, and c/ holding GWBASIC.EXE (yours,
@@ -25,6 +26,7 @@ core=normal
 cycles=max
 [mixer]
 $([ -n "$AUDIO" ] && printf 'nosound=false\nrate=44100\nblocksize=1024\nprebuffer=40\n[speaker]\npcspeaker=true\npcrate=44100\n[sblaster]\nsbtype=none\n[gus]\ngus=false' || echo nosound=true)
+$([ -n "$SERIAL" ] && printf '[serial]\nserial1=%s' "$SERIAL")
 [autoexec]
 mount c "$W"
 mount d "$R/c" -ro

@@ -259,6 +259,18 @@ impl Interp {
         while let Some(n) = self.con.trapped() {
             self.events.traps[usize::from(n)].pending += 1;
         }
+        // Every byte that comes in counts, but not once all of them have been read.
+        for f in &mut self.files {
+            let Some(com) = f.com() else { continue };
+            let trap = &mut self.events.traps[COM + usize::from(com.number) - 1];
+            let news = com.news();
+            if trap.on {
+                trap.pending = trap.pending.saturating_add(news.min(1000) as u16);
+            }
+            if com.port.waiting() == 0 {
+                trap.pending = 0;
+            }
+        }
         if self.events.traps[TIMER].on && self.events.period > 0 {
             let now = self.clock.elapsed();
             if now >= self.events.due {

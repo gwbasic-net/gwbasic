@@ -131,6 +131,10 @@ pub struct Interp {
     pub fs: Box<dyn FileSystem>,
     /// Silent until the host puts a speaker here.
     pub sound: Box<dyn Sound>,
+    /// COM1: and COM2:
+    pub ports: Box<dyn crate::serial::Ports>,
+    /// WIDTH "COM1:"
+    pub(crate) com_width: [u8; 2],
     pub(crate) music: Music,
     /// Text pointer: address of the current character or token.
     pub(crate) tp: u16,
@@ -224,6 +228,8 @@ impl Interp {
             clock,
             fs,
             sound: Box::new(Silent),
+            ports: Box::new(crate::serial::NoPorts),
+            com_width: [255; 2],
             music: Music::START,
             tp: 0,
             curlin: DIRECT,

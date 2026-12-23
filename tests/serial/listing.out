@@ -1,0 +1,2 @@
+sent 10 LIST 10-20,\"COM1:9600,N,8,1\"\r20 REM two\r\x1a
+signals ,RTS DTR,

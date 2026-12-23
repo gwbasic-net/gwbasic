@@ -2,4 +2,6 @@
 #[cfg(unix)]
 pub mod coreaudio;
 pub mod hostfs;
+#[cfg(unix)]
+pub mod serial;
 pub mod sound;
