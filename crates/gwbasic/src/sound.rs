@@ -6,6 +6,7 @@
 //! audio buffers are, and there is no gap between two tones.
 
 use gw_core::io::{Sound, Tone};
+use gw_core::play::NoteCount;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -123,8 +124,11 @@ pub struct Speaker {
     voice: Shared,
     open: Option<Open>,
     audible: bool,
-    /// When tones start that had not started at the last look, and if they are notes.
-    starts: VecDeque<(Instant, bool)>,
+    /// When tones start that had not started at the last look.
+    starts: VecDeque<Instant>,
+    count: NoteCount,
+    /// The zero of `count`'s clock
+    origin: Instant,
     /// When the last tone ends.
     end: Option<Instant>,
 }
@@ -136,6 +140,8 @@ impl Speaker {
             open: Some(open),
             audible: false,
             starts: VecDeque::new(),
+            count: NoteCount::default(),
+            origin: Instant::now(),
             end: None,
         }
     }
@@ -153,9 +159,9 @@ impl Speaker {
         }))
     }
 
-    fn later(&self) -> impl Iterator<Item = &(Instant, bool)> {
+    fn later(&self) -> impl Iterator<Item = &Instant> {
         let now = Instant::now();
-        self.starts.iter().filter(move |(t, _)| *t > now)
+        self.starts.iter().filter(move |t| **t > now)
     }
 }
 
@@ -165,15 +171,18 @@ impl Sound for Speaker {
             self.audible = open(&self.voice);
         }
         let now = Instant::now();
-        while self.starts.front().is_some_and(|(t, _)| *t <= now) {
+        while self.starts.front().is_some_and(|t| *t <= now) {
             self.starts.pop_front();
         }
         let start = match self.end {
             Some(end) if end + SLACK > now => end,
             _ => now,
         };
-        self.starts.push_back((start, tone.freq != 0));
-        self.end = Some(start + Duration::from_nanos(clocks(tone) * 1_000_000_000 / CLOCK));
+        self.starts.push_back(start);
+        let end = start + Duration::from_nanos(clocks(tone) * 1_000_000_000 / CLOCK);
+        self.end = Some(end);
+        let time = |t: Instant| t.duration_since(self.origin).as_nanos() as u64;
+        self.count.add(time(now), time(start), time(end), tone.part);
         if self.audible {
             lock(&self.voice).push(tone);
         }
@@ -183,12 +192,12 @@ impl Sound for Speaker {
         self.later().count()
     }
 
-    fn notes(&self) -> usize {
-        self.later().filter(|(_, note)| *note).count()
+    fn notes(&mut self) -> i16 {
+        self.count.look(self.origin.elapsed().as_nanos() as u64)
     }
 
     fn wait(&mut self) {
-        let next = self.later().next().map(|(t, _)| *t);
+        let next = self.later().next().copied();
         if let Some(t) = next {
             let left = t.saturating_duration_since(Instant::now());
             // Not long, so that Ctrl-Break is noticed.
@@ -198,6 +207,7 @@ impl Sound for Speaker {
 
     fn stop(&mut self) {
         self.starts.clear();
+        self.count = NoteCount::default();
         self.end = None;
         lock(&self.voice).clear();
     }

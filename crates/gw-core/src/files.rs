@@ -150,7 +150,7 @@ impl Interp {
     // ---- finding files ----
 
     /// POFNUM: a file number with or without "#".
-    fn file_number(&mut self) -> R<u8> {
+    pub(crate) fn file_number(&mut self) -> R<u8> {
         self.accept(b'#');
         match self.getbyt()? {
             n @ 1..=MAX_FILES => Ok(n),
@@ -162,7 +162,7 @@ impl Interp {
         self.files.iter_mut().find(|f| f.num == n)
     }
 
-    fn opened(&mut self, n: u8) -> R<&mut Open> {
+    pub(crate) fn opened(&mut self, n: u8) -> R<&mut Open> {
         self.file(n).ok_or(BAD_NUMBER)
     }
 

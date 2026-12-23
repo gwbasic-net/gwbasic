@@ -8,6 +8,7 @@ use gw_core::io::{Access, Entry, File, FileSystem, FsError};
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 pub struct HostFs {
     root: PathBuf,
@@ -223,6 +224,31 @@ fn key(path: &Path) -> String {
 }
 
 impl FileSystem for HostFs {
+    fn shell(&mut self, command: &str, environment: &[Vec<u8>]) -> Result<Vec<u8>, FsError> {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt;
+        let own = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/sh".into());
+        let interactive = command.is_empty();
+        let mut run = Command::new(if interactive {
+            &own
+        } else {
+            OsStr::new("/bin/sh")
+        });
+        run.current_dir(&self.here);
+        for v in environment {
+            if let Some(at) = v.iter().position(|c| *c == b'=') {
+                run.env(OsStr::from_bytes(&v[..at]), OsStr::from_bytes(&v[at + 1..]));
+            }
+        }
+        if interactive {
+            run.status().map_err(error)?;
+            return Ok(Vec::new());
+        }
+        // What it says goes to BASIC's screen, errors too.
+        run.arg("-c").arg(format!("exec 2>&1\n{command}"));
+        run.stdin(Stdio::null());
+        Ok(run.output().map_err(error)?.stdout)
+    }
     fn open(&mut self, name: &str, access: Access) -> Result<Box<dyn File>, FsError> {
         let mut how = OpenOptions::new();
         let path = match access {

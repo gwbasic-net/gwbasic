@@ -4,9 +4,10 @@
 use crate::error::BasicError;
 use crate::eval::{Val, Var};
 use crate::interp::{Interp, Stop, R};
-use crate::io::Tone;
+use crate::io::{Part, Tone};
 use crate::mbf::{self, Ev, Num};
 use crate::vars::BUF;
+use std::collections::VecDeque;
 
 const ILLEGAL: Stop = Stop::Error(BasicError::ILLEGAL_CALL);
 
@@ -35,7 +36,7 @@ pub(crate) struct Music {
     length: u8,
     octave: u8,
     scale: Scale,
-    background: bool,
+    pub(crate) background: bool,
 }
 
 impl Music {
@@ -93,6 +94,45 @@ impl Macro {
     }
 }
 
+/// PLAY(n) as 3.23 counts, for any clock. The source leaves this to the computer maker. A note
+/// goes from the count when its gap starts, except that the last one goes at once. So the
+/// count can be too low, even -1, until the music ends.
+#[derive(Debug, Default)]
+pub struct NoteCount {
+    /// Start, when it was queued, and what it is
+    waiting: VecDeque<(u64, u64, Part)>,
+    end: u64,
+    count: i16,
+}
+
+impl NoteCount {
+    /// Queue a tone at the time `now`.
+    pub fn add(&mut self, now: u64, start: u64, end: u64, part: Part) {
+        self.look(now);
+        self.count += i16::from(matches!(part, Part::Whole | Part::Note));
+        self.waiting.push_back((start, now, part));
+        self.end = end;
+        self.look(now);
+    }
+
+    pub fn look(&mut self, now: u64) -> i16 {
+        while let Some(&(start, _, part)) = self.waiting.front().filter(|t| t.0 <= now) {
+            self.waiting.pop_front();
+            let last = self.waiting.front().is_none_or(|next| next.1 > start);
+            match part {
+                Part::Uncounted => {}
+                _ if self.count == 1 => self.count = 0,
+                Part::Whole | Part::Gap if !last => self.count -= 1,
+                _ => {}
+            }
+        }
+        if self.waiting.is_empty() && now >= self.end {
+            self.count = 0;
+        }
+        self.count
+    }
+}
+
 impl Interp {
     /// SNDINI
     pub(crate) fn reset_music(&mut self) {
@@ -102,14 +142,20 @@ impl Interp {
 
     /// DONOTE and the POLKEY behind it. A foreground tone lets the program go on when it
     /// starts, not when it ends. A background tone needs a free place in the queue.
-    fn tone(&mut self, freq: u16, units: u16, background: bool) -> R<()> {
+    fn tone(&mut self, freq: u16, units: u16, part: Part) -> R<()> {
         if units == 0 {
             return Ok(());
         }
-        let tone = Tone { freq, units };
+        let background = self.music.background && part != Part::Uncounted;
+        let part = if background { part } else { Part::Uncounted };
+        let tone = Tone { freq, units, part };
         if background {
             self.wait_for_sound(MUSIC_QUEUE - 1)?;
+            self.look_at_music();
             self.sound.queue(tone);
+            if part != Part::Gap {
+                self.note_added();
+            }
             return Ok(());
         }
         self.sound.queue(tone);
@@ -130,7 +176,7 @@ impl Interp {
 
     /// BEEPS
     pub(crate) fn beep(&mut self) -> R<()> {
-        self.tone(800, 100, false)
+        self.tone(800, 100, Part::Uncounted)
     }
 
     /// SOUNDS
@@ -159,7 +205,7 @@ impl Interp {
         } else {
             self.address(Val::N(Num::Sng(units)))?
         };
-        self.tone(freq, units, self.music.background)
+        self.tone(freq, units, Part::Whole)
     }
 
     /// PLAY(n): notes waiting in the background. The argument means nothing.
@@ -171,7 +217,7 @@ impl Interp {
             true => self.sound.notes(),
             false => 0,
         };
-        Ok(Val::N(Num::Int(n as i16)))
+        Ok(Val::N(Num::Int(n)))
     }
 
     /// PLAYS
@@ -391,15 +437,15 @@ impl Interp {
                 }
             }
         }
-        let Music {
-            scale, background, ..
-        } = self.music;
+        let scale = self.music.scale;
         if freq == 0 || scale == Scale::Legato {
-            return self.tone(freq, units as u16, background);
+            return self.tone(freq, units as u16, Part::Whole);
         }
         let shift = scale as u32;
         let sound = units * ((1 << shift) - 1) >> shift;
-        self.tone(freq, sound.max(1) as u16, background)?;
-        self.tone(0, (units >> shift) as u16, background)
+        let gap = (units >> shift) as u16;
+        let part = if gap > 0 { Part::Note } else { Part::Whole };
+        self.tone(freq, sound.max(1) as u16, part)?;
+        self.tone(0, gap, Part::Gap)
     }
 }

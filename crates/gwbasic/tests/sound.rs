@@ -1,4 +1,4 @@
-use gw_core::io::{Sound, Tone};
+use gw_core::io::{Part, Sound, Tone};
 use gwbasic::sound::{Speaker, Voice, RATE};
 use std::time::Instant;
 
@@ -6,7 +6,11 @@ use std::time::Instant;
 fn listen(tones: &[(u16, u16)]) -> (usize, usize) {
     let mut v = Voice::default();
     for &(freq, units) in tones {
-        v.push(Tone { freq, units });
+        v.push(Tone {
+            freq,
+            units,
+            part: Part::Whole,
+        });
     }
     let (mut edges, mut samples, mut last) = (0, 0, 0);
     while !v.idle() {
@@ -38,9 +42,13 @@ fn schedule() {
     let mut s = Speaker::new(Box::new(|_| false));
     let start = Instant::now();
     for freq in [440, 0, 550] {
-        s.queue(Tone { freq, units: 20 });
+        s.queue(Tone {
+            freq,
+            units: 20,
+            part: Part::Whole,
+        });
     }
-    assert_eq!((s.pending(), s.notes()), (2, 1));
+    assert_eq!((s.pending(), s.notes()), (2, 2));
     while s.pending() > 0 {
         s.wait();
     }
@@ -49,6 +57,7 @@ fn schedule() {
     s.queue(Tone {
         freq: 440,
         units: 9999,
+        part: Part::Whole,
     });
     s.stop();
     assert_eq!(s.pending(), 0);

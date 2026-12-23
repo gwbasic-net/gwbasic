@@ -1,5 +1,5 @@
 //! Drawings compared with 3.23: the numbers each program in tests/graphics wrote to R.TXT, and
-//! the CRC-32 of each picture it saved. tools/oracle/graphics.py records them.
+//! the CRC-32 of each picture it saved. tools/oracle/programs.py records them.
 #[path = "../../gw-core/tests/common/mod.rs"]
 mod common;
 use gwbasic::hostfs::HostFs;

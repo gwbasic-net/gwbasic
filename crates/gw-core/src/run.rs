@@ -2,7 +2,7 @@
 //! NEXT86.ASM and FIVEO.ASM. Each function names its label where it differs.
 
 use crate::error::BasicError;
-use crate::eval::{Val, Var, LATER};
+use crate::eval::{Val, Var};
 use crate::interp::{Auto, Frame, Interp, Out, Stop, DIRECT, R};
 use crate::io::{Ask, DateTime, Typed};
 use crate::mbf::{self, Ev, Num};
@@ -25,6 +25,21 @@ impl Interp {
         }
         if c.is_ascii_uppercase() {
             return self.let_();
+        }
+        let word = self.mem.byte(self.tp + 1);
+        let switch = match c {
+            t::KEY => self.mem.byte(self.after(self.tp)) == b'(',
+            t::PFX_FUN => matches!(word, 0xA0 | 0xA2),
+            // PLAY can also be music.
+            t::PFX_XSTMT if word == 0x93 => {
+                let p = self.after(self.tp);
+                matches!(self.mem.byte(p), t::ON | t::OFF | t::STOP)
+            }
+            t::PFX_XSTMT => matches!(word, 0x90 | 0x94),
+            _ => false,
+        };
+        if switch {
+            return self.event_switch();
         }
         if c == t::PFX_XSTMT {
             return self.word_statement();
@@ -170,7 +185,9 @@ impl Interp {
             t::PSET | t::PRESET => self.pset(c == t::PRESET),
             t::BSAVE => self.bsave(),
             t::BLOAD => self.bload(),
-            t::WAIT | t::OUT | t::LINE..=t::LOCATE => Err(LATER),
+            t::WAIT | t::OUT => self.port_statement(c == t::WAIT),
+            t::CALL => self.call(),
+            t::MOTOR => self.motor(),
             _ => Err(SYNTAX),
         }
     }
@@ -207,11 +224,19 @@ impl Interp {
                 Ok(())
             }
             0x8C => self.chain(),
-            // PLAY ON, OFF and STOP come with the events.
-            0x93 if !matches!(self.cur(), t::ON | t::OFF | t::STOP) => self.play(),
+            0x93 => self.play(),
             0x97..=0x99 => self.directory(s),
             0x8D | 0x8E => self.set_clock(s == 0x8D),
-            _ => Err(LATER),
+            0x96 => self.ioctl(),
+            0x9A => self.shell(),
+            0x9B => self.environ(),
+            0xA0 if self.end() => Ok(()),
+            // LCOPY did something once.
+            0xA0 => self.getbyt().map(|_| ()),
+            0xA1 => self.call(),
+            0xA5 => self.pcopy(),
+            0xA7 | 0xA8 => self.lock(),
+            _ => Err(SYNTAX),
         }
     }
 
@@ -309,13 +334,20 @@ impl Interp {
         let n = self.line_number().ok_or(SYNTAX)?;
         let (line, text) = (self.curlin, self.tp);
         self.goto(n)?;
-        self.frames.push(Frame::Gosub { line, text });
+        self.frames.push(Frame::Gosub {
+            line,
+            text,
+            trap: None,
+        });
         Ok(())
     }
 
     fn return_(&mut self) -> R<()> {
         while let Some(f) = self.frames.pop() {
-            if let Frame::Gosub { line, text } = f {
+            if let Frame::Gosub { line, text, trap } = f {
+                if let Some(n) = trap {
+                    self.events.returned(n);
+                }
                 if !self.end() {
                     return self.goto_statement();
                 }
@@ -374,10 +406,8 @@ impl Interp {
             }
             return Ok(());
         }
-        let event = [t::KEY, t::PFX_XSTMT].contains(&self.cur())
-            || (self.cur() == t::PFX_FUN && [0xA0, 0xA2].contains(&self.mem.byte(self.tp + 1)));
-        if event {
-            return Err(LATER);
+        if self.on_event()? {
+            return Ok(());
         }
         let mut n = self.getbyt()?;
         let sub = self.cur() == t::GOSUB;
@@ -950,7 +980,7 @@ impl Interp {
     fn def(&mut self) -> R<()> {
         match self.cur() {
             t::FN => self.def_fn(),
-            t::USR => Err(LATER),
+            t::USR => self.def_usr(),
             _ => {
                 for c in b"SEG" {
                     self.expect(*c)?;
@@ -1084,7 +1114,7 @@ impl Interp {
         }
     }
 
-    /// WIDTH of the screen. Devices and files come with phase 2.
+    /// WIDTH
     fn width(&mut self) -> R<()> {
         if self.cur() == b'#' {
             return self.width_file();
@@ -1093,9 +1123,14 @@ impl Interp {
             self.printer.width = self.getbyt()?.max(1);
             return Ok(());
         }
-        if self.cur() == b'"' {
-            return Err(LATER);
+        // The source looks for a string by its type.
+        let start = self.tp;
+        if let Val::S(d) = self.formula()? {
+            self.mem.free_str(d);
+            self.tp = start;
+            return self.width_device();
         }
+        self.tp = start;
         let n = self.getbyt()?;
         if self.accept(b',') && !self.end() && self.getbyt()? != 25 {
             return Err(ILLEGAL);
@@ -1103,6 +1138,10 @@ impl Interp {
         if !self.end() {
             return Err(SYNTAX);
         }
+        self.set_columns(n)
+    }
+
+    pub(crate) fn set_columns(&mut self, n: u8) -> R<()> {
         if n != 40 && n != 80 {
             return Err(ILLEGAL);
         }
@@ -1315,8 +1354,6 @@ impl Interp {
     /// KEYS
     fn key_statement(&mut self) -> R<()> {
         match self.cur() {
-            // KEY(n) comes with the events.
-            b'(' => return Err(LATER),
             c @ (t::ON | t::OFF) => {
                 self.keys_on = c == t::ON;
                 self.con.set_keys(&self.keys, self.keys_on);
@@ -1341,7 +1378,7 @@ impl Interp {
             _ => {}
         }
         let n = usize::from(self.getbyt()?);
-        if !(1..=self.keys.len()).contains(&n) {
+        if n == 0 {
             return Err(ILLEGAL);
         }
         self.expect(b',')?;
@@ -1349,6 +1386,13 @@ impl Interp {
         let d = self.string(v)?;
         let mut text = self.mem.str_bytes(d).to_vec();
         self.mem.free_str(d);
+        if n > self.keys.len() {
+            if text.len() != 2 {
+                return Err(ILLEGAL);
+            }
+            self.define_key(n as u8, &text);
+            return Ok(());
+        }
         text.truncate(15);
         self.keys[n - 1] = text;
         self.con.set_keys(&self.keys, self.keys_on);

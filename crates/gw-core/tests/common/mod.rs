@@ -85,6 +85,9 @@ impl Clock for Fixed {
     fn now(&self) -> DateTime {
         self.0
     }
+    fn elapsed(&self) -> u64 {
+        0
+    }
     fn set(&mut self, to: DateTime) {
         self.0 = to;
     }
@@ -124,6 +127,17 @@ pub fn session(input: &str, fs: Box<dyn FileSystem>) -> String {
     let bytes = shown.borrow().clone();
     // Code page 437 above 127 is not needed yet.
     bytes.iter().map(|&b| char::from(b)).collect()
+}
+
+/// A console that nobody types at.
+pub fn silent() -> Box<dyn Console> {
+    Box::new(Script {
+        keys: Vec::new(),
+        at: 0,
+        shown: Default::default(),
+        row: 1,
+        col: 0,
+    })
 }
 
 /// An interpreter to call directly.

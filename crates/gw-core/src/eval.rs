@@ -27,9 +27,6 @@ const SYNTAX: Stop = Stop::Error(BasicError::SYNTAX);
 const MISMATCH: Stop = Stop::Error(BasicError::TYPE_MISMATCH);
 const ILLEGAL: Stop = Stop::Error(BasicError::ILLEGAL_CALL);
 
-/// Statements and functions of a later phase.
-pub(crate) const LATER: Stop = Stop::Error(BasicError(73));
-
 /// INEG2: a 16-bit unsigned number as a single.
 pub(crate) fn unsigned(n: u16) -> Num {
     let low = mbf::flt((n & 0x7FFF) as i16);
@@ -283,15 +280,7 @@ impl Interp {
                 Ok(Val::N(unsigned(self.errlin)))
             }
             t::VARPTR => self.varptr(),
-            t::USR => {
-                // SCNUSR. No routine can be defined yet, so calling one is an error.
-                self.chrget();
-                if (t::ONECON..t::ONECON + 10).contains(&self.cur()) {
-                    self.chrget();
-                }
-                self.parens()?;
-                Err(ILLEGAL)
-            }
+            t::USR => self.usr(),
             t::INSTR => self.instr(),
             t::INKEY_S => {
                 self.chrget();
@@ -714,7 +703,8 @@ impl Interp {
             0x9E => Num::Dbl(self.number(v)?.to_d()),
             0x9F => self.number(v)?.fix(),
             0xA3..=0xA5 => self.file_function(f, v)?,
-            _ => return Err(LATER),
+            0x90 | 0xA0..=0xA2 => self.device_function(f, v)?,
+            _ => return Err(SYNTAX),
         };
         self.soft(ev, true)?;
         Ok(Val::N(n))
@@ -728,8 +718,17 @@ impl Interp {
     /// CVI, CVS, CVD, MKI$, MKS$, MKD$ (DSKCOM.ASM).
     fn disk_function(&mut self) -> R<Val> {
         let f = self.mem.byte(self.tp + 1);
+        if f == 0x8B {
+            // EXTERR: DOS never had an error.
+            self.chrget();
+            let v = self.parens()?;
+            return match self.byte_of(v)? {
+                0..=3 => Ok(Val::N(Num::Int(0))),
+                _ => Err(ILLEGAL),
+            };
+        }
         if !(0x81..=0x86).contains(&f) {
-            return Err(LATER);
+            return Err(SYNTAX);
         }
         self.chrget();
         let v = self.parens()?;
@@ -768,7 +767,8 @@ impl Interp {
             }
             0x93 => return self.play_function(),
             0x9E => return self.pmap(),
-            _ => return Err(LATER),
+            w @ (0x95 | 0x96 | 0x9B) => return self.system_value(w),
+            _ => return Err(SYNTAX),
         };
         self.chrget();
         self.text(s.as_bytes())

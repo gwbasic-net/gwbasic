@@ -2,6 +2,7 @@
 //! function keys (GIOKYB.ASM), on top of something that shows cells and delivers keys.
 
 use crate::canvas::Canvas;
+use crate::events::{self, KeyTrap};
 use crate::io::{Ask, Console, Typed};
 use crate::screen::{ctl, Cell, Screen};
 use std::collections::VecDeque;
@@ -23,6 +24,60 @@ pub trait Display {
     /// The next key, waiting up to `wait` for it. With no time at all a program is running
     /// that has not asked for a key. Then pasted text had better wait.
     fn key(&mut self, wait: Duration) -> Option<Key>;
+    /// Leave the terminal to somebody else, or take it back and draw everything again.
+    fn suspend(&mut self, _on: bool) {}
+}
+
+const SHIFT: u8 = 3;
+const CTRL: u8 = 4;
+const ALT_KEY: u8 = 8;
+
+/// Compare the modifiers of KEY 15 to 20. Either Shift key will do. Num Lock (32), Caps Lock (64) and
+/// the mark for the grey keys (128) are not known here.
+fn same_flags(want: u8, have: u8) -> bool {
+    let plain = |f: u8| (f & SHIFT != 0, f & (CTRL | ALT_KEY));
+    plain(want) == plain(have)
+}
+
+/// The modifiers and the scan code of a key, on an American keyboard.
+fn code(key: Key) -> Option<(u8, u8)> {
+    const ROWS: [(u8, &[u8], &[u8]); 4] = [
+        (2, b"1234567890-=", b"!@#$%^&*()_+"),
+        (16, b"qwertyuiop[]", b"QWERTYUIOP{}"),
+        (30, b"asdfghjkl;'`", b"ASDFGHJKL:\"~"),
+        (43, b"\\zxcvbnm,./", b"|ZXCVBNM<>?"),
+    ];
+    let find = |c: u8| {
+        ROWS.iter().find_map(|(first, plain, shift)| {
+            let at = |row: &[u8]| row.iter().position(|k| *k == c).map(|i| first + i as u8);
+            at(plain)
+                .map(|s| (0, s))
+                .or_else(|| at(shift).map(|s| (SHIFT, s)))
+        })
+    };
+    Some(match key {
+        Key::Char(8) => (0, 14),
+        Key::Char(9) => (0, 15),
+        Key::Char(13) => (0, 28),
+        Key::Char(27) => (0, 1),
+        Key::Char(b' ') => (0, 57),
+        Key::Char(c @ 1..=26) => (CTRL, find(c + 96)?.1),
+        Key::Char(c) => find(c)?,
+        Key::Scan(15) => (SHIFT, 15),
+        Key::Scan(s @ 84..=93) => (SHIFT, s - 25),
+        Key::Scan(s @ 94..=103) => (CTRL, s - 35),
+        Key::Scan(s @ 104..=113) => (ALT_KEY, s - 45),
+        Key::Scan(s @ 16..=50) => (ALT_KEY, s),
+        Key::Scan(s @ 120..=131) => (ALT_KEY, s - 118),
+        Key::Scan(115) => (CTRL, 75),
+        Key::Scan(116) => (CTRL, 77),
+        Key::Scan(117) => (CTRL, 79),
+        Key::Scan(118) => (CTRL, 81),
+        Key::Scan(119) => (CTRL, 71),
+        Key::Scan(132) => (CTRL, 73),
+        Key::Scan(s) => (0, s),
+        Key::Break | Key::Closed => return None,
+    })
 }
 
 /// How often a running program's output is shown and Ctrl-Break looked for.
@@ -36,12 +91,15 @@ pub struct Terminal<D> {
     pub screen: Screen,
     pub display: D,
     typed: VecDeque<Key>,
+    traps: Vec<KeyTrap>,
+    trapped: VecDeque<u8>,
     /// The rest of a function key's text.
     text: VecDeque<u8>,
     keys: Vec<Vec<u8>>,
     keys_on: bool,
     broke: bool,
     closed: bool,
+    waiting: bool,
     last: Instant,
     listing: bool,
     /// The pages that are not active.
@@ -56,11 +114,14 @@ impl<D: Display> Terminal<D> {
             screen: Screen::default(),
             display,
             typed: VecDeque::new(),
+            traps: Vec::new(),
+            trapped: VecDeque::new(),
             text: VecDeque::new(),
             keys: vec![Vec::new(); 10],
             keys_on: false,
             broke: false,
             closed: false,
+            waiting: false,
             last: Instant::now(),
             listing: false,
             pages: Default::default(),
@@ -88,9 +149,29 @@ impl<D: Display> Terminal<D> {
                 self.text.clear();
             }
             Key::Closed => self.closed = true,
+            _ if self.trap(key) => {}
             _ if self.typed.len() < QUEUE => self.typed.push_back(key),
             _ => {}
         }
+    }
+
+    /// Does the program want to be told of this key?
+    fn trap(&mut self, key: Key) -> bool {
+        // While a line is typed all keys are for that.
+        if self.traps.is_empty() || self.waiting {
+            return false;
+        }
+        let Some((flags, scan)) = code(key) else {
+            return false;
+        };
+        let hit = self
+            .traps
+            .iter()
+            .find(|t| t.2 == scan && (t.1 == events::ANY || same_flags(t.1, flags)));
+        if let Some(t) = hit {
+            self.trapped.push_back(t.0);
+        }
+        hit.is_some()
     }
 
     fn poll(&mut self, wait: Duration) {
@@ -129,7 +210,9 @@ impl<D: Display> Terminal<D> {
                 return Some(k);
             }
             if let Some(k) = self.display.key(Duration::from_millis(500)) {
+                self.waiting = true;
                 self.take(k);
+                self.waiting = false;
             }
         }
     }
@@ -458,6 +541,50 @@ impl<D: Display> Console for Terminal<D> {
     }
     fn locate(&mut self, row: u8, column: u8) {
         self.screen.locate(row, column);
+    }
+    fn copy_page(&mut self, from: u8, to: u8) {
+        self.fill_pages();
+        let cells = if from == self.active {
+            self.screen.cells().to_vec()
+        } else {
+            self.pages[usize::from(from)].clone()
+        };
+        if to == self.active {
+            self.screen.cells_mut().copy_from_slice(&cells);
+        } else {
+            self.pages[usize::from(to)] = cells;
+        }
+    }
+    fn suspend(&mut self, on: bool) {
+        self.display.suspend(on);
+        self.refresh();
+    }
+    fn typed(&self) -> Vec<(u8, u8)> {
+        let bytes = |k: &Key| match *k {
+            Key::Char(c) => (c, code(*k).map_or(0, |(_, scan)| scan)),
+            Key::Scan(s) => (0, s),
+            _ => (0, 0),
+        };
+        self.typed.iter().map(bytes).collect()
+    }
+    fn set_typed(&mut self, keys: &[(u8, u8)]) {
+        let key = |&(c, scan): &(u8, u8)| {
+            if c == 0 {
+                Key::Scan(scan)
+            } else {
+                Key::Char(c)
+            }
+        };
+        self.typed = keys.iter().map(key).collect();
+    }
+    fn set_traps(&mut self, keys: &[KeyTrap]) {
+        self.traps = keys.to_vec();
+        if keys.is_empty() {
+            self.trapped.clear();
+        }
+    }
+    fn trapped(&mut self) -> Option<u8> {
+        self.trapped.pop_front()
     }
     fn show_cursor(&mut self, on: bool) {
         self.screen.cursor = on;

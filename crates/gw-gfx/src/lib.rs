@@ -114,6 +114,10 @@ impl Connection {
 }
 
 impl<D: Display> Display for Windowed<D> {
+    fn suspend(&mut self, on: bool) {
+        self.text.suspend(on);
+    }
+
     fn update(&mut self, screen: &Screen) {
         self.text.update(screen);
         let picture = Picture::of(screen);

@@ -4,6 +4,7 @@
 
 use crate::crunch::{crunch, linget};
 use crate::error::BasicError;
+use crate::events::Events;
 use crate::files::Open;
 use crate::graphics::Graphics;
 use crate::io::{Ask, Clock, Console, FileSystem, Silent, Sound, Typed};
@@ -80,6 +81,8 @@ pub enum Frame {
     Gosub {
         line: u16,
         text: u16,
+        /// The event whose handler this is.
+        trap: Option<u8>,
     },
     While {
         line: u16,
@@ -149,6 +152,11 @@ pub struct Interp {
     pub(crate) onelin: u16,
     /// ONEFLG: the handler is running.
     pub(crate) handling: bool,
+    pub(crate) events: Events,
+    /// The BIOS's buffer for keys, as POKE has left it.
+    pub(crate) key_buffer: [u8; 32],
+    /// NAME=value, for ENVIRON and SHELL
+    pub environment: Vec<Vec<u8>>,
     pub(crate) datptr: u16,
     pub(crate) datlin: u16,
     /// Line "." stands for.
@@ -229,6 +237,9 @@ impl Interp {
             errtxt: 0,
             onelin: 0,
             handling: false,
+            events: Events::new(),
+            key_buffer: [0; 32],
+            environment: Vec::new(),
             datptr: 0,
             datlin: 0,
             dot: 0,
@@ -385,6 +396,7 @@ impl Interp {
         }
         self.output = Out::Screen;
         self.reset_music();
+        self.reset_events();
         self.reset_graphics();
     }
 
@@ -487,6 +499,7 @@ impl Interp {
         if self.con.broke() {
             return Err(Stop::Break);
         }
+        self.events()?;
         match self.cur() {
             b':' => {}
             0 => {

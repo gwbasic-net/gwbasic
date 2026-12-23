@@ -9,7 +9,7 @@ use gwbasic::hostfs::HostFs;
 use gwbasic::sound::Speaker;
 use std::io::{BufRead, IsTerminal, Read, Write};
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str = "usage: gwbasic [-r] [program.bas]
   gwbasic              interactive
@@ -138,6 +138,7 @@ impl Console for Stdio {
 /// The local time plus the milliseconds DATE$ = and TIME$ = moved it by.
 struct System {
     shift: i64,
+    start: Instant,
 }
 
 fn unix_ms() -> i64 {
@@ -164,6 +165,9 @@ impl Clock for System {
             second: t.tm_sec.min(59) as u8,
             hundredth: (ms.rem_euclid(1000) / 10) as u8,
         }
+    }
+    fn elapsed(&self) -> u64 {
+        (self.start.elapsed().as_millis() / 10) as u64
     }
     fn set(&mut self, to: DateTime) {
         // SAFETY: as above; mktime reads and normalizes the struct.
@@ -214,13 +218,21 @@ fn start(run_only: bool, file: Option<String>, window: Window) -> ExitCode {
         },
         None => None,
     };
-    let clock = System { shift: 0 };
+    let clock = System {
+        shift: 0,
+        start: Instant::now(),
+    };
     let mut basic = Interp::new(
         console(run_only, window),
         Box::new(clock),
         Box::new(HostFs::new(here)),
     );
     basic.sound = Box::new(Speaker::system());
+    // Strings hold up to 255 characters.
+    basic.environment = std::env::vars_os()
+        .map(|(name, value)| [name.as_encoded_bytes(), b"=", value.as_encoded_bytes()].concat())
+        .filter(|v| v.len() < 256)
+        .collect();
     if let (Some(data), Some(file)) = (data, file) {
         if let Err(e) = basic.load_program(&data) {
             drop(basic);

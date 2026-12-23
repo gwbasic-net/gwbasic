@@ -162,6 +162,24 @@ impl Drop for Term {
 }
 
 impl Display for Term {
+    fn suspend(&mut self, on: bool) {
+        // If this fails the next look at the keyboard finds out.
+        if on {
+            let _ = execute!(
+                self.out,
+                SetAttribute(Attribute::Reset),
+                DisableBracketedPaste,
+                LeaveAlternateScreen,
+                Show
+            );
+            let _ = disable_raw_mode();
+        } else {
+            let _ = enable_raw_mode();
+            let _ = execute!(self.out, EnterAlternateScreen, EnableBracketedPaste, Hide);
+            self.shown.clear();
+        }
+    }
+
     fn update(&mut self, screen: &Screen) {
         // If the terminal is gone the next look at the keyboard finds out.
         let _ = self.draw(screen);

@@ -1,6 +1,7 @@
 //! What the interpreter needs from its host. The core does no I/O itself.
 
 use crate::canvas::Canvas;
+use crate::events::KeyTrap;
 
 /// Answer to a request for a line of input.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,6 +86,21 @@ pub trait Console {
     /// Move the cursor; row and column count from 1.
     fn locate(&mut self, _row: u8, _column: u8) {}
     fn show_cursor(&mut self, _on: bool) {}
+    /// Copy a page of text over another.
+    fn copy_page(&mut self, _from: u8, _to: u8) {}
+    /// Give the terminal away for a while, or take it back.
+    fn suspend(&mut self, _on: bool) {}
+    /// Typed keys that nobody has asked for yet, as character and scan code.
+    fn typed(&self) -> Vec<(u8, u8)> {
+        Vec::new()
+    }
+    fn set_typed(&mut self, _keys: &[(u8, u8)]) {}
+    /// Keys that a running program wants to be told of instead of finding them in INKEY$.
+    fn set_traps(&mut self, _keys: &[KeyTrap]) {}
+    /// The number of the next one of those that was pressed.
+    fn trapped(&mut self) -> Option<u8> {
+        None
+    }
 }
 
 /// One entry of the music queue.
@@ -94,6 +110,19 @@ pub struct Tone {
     pub freq: u16,
     /// Length in units of 2.5 ms.
     pub units: u16,
+    pub part: Part,
+}
+
+/// What a tone is for PLAY(n).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// Foreground music, which is not counted.
+    Uncounted,
+    /// A whole note, a rest or a SOUND
+    Whole,
+    /// A note that has a gap behind it
+    Note,
+    Gap,
 }
 
 /// The speaker. Tones follow each other without a gap.
@@ -102,8 +131,8 @@ pub trait Sound {
     fn queue(&mut self, tone: Tone);
     /// Tones that have not started yet.
     fn pending(&self) -> usize;
-    /// The same without pauses.
-    fn notes(&self) -> usize;
+    /// PLAY(n): background notes that have not started yet, more or less. See `NoteCount`.
+    fn notes(&mut self) -> i16;
     /// Sleep until the next tone starts, or for a moment.
     fn wait(&mut self);
     /// Silence, and forget what is queued.
@@ -120,7 +149,7 @@ impl Sound for Silent {
     fn pending(&self) -> usize {
         0
     }
-    fn notes(&self) -> usize {
+    fn notes(&mut self) -> i16 {
         0
     }
     fn wait(&mut self) {}
@@ -142,6 +171,8 @@ pub trait Clock {
     fn now(&self) -> DateTime;
     /// DATE$ = and TIME$ =. The host keeps the difference, it does not set the system clock.
     fn set(&mut self, to: DateTime);
+    /// Time in hundredths of a second that only goes forward, for ON TIMER.
+    fn elapsed(&self) -> u64;
 }
 
 /// Why a file operation failed.
@@ -201,6 +232,10 @@ pub trait FileSystem {
     fn current(&self) -> String;
     fn list(&self, name: &str) -> Result<Vec<Entry>, FsError>;
     fn free(&self) -> u64;
+    /// Run a command there and return what it says, or let the user type some if it is empty.
+    fn shell(&mut self, _command: &str, _environment: &[Vec<u8>]) -> Result<Vec<u8>, FsError> {
+        Err(FsError::NotFound)
+    }
 }
 
 /// No files at all.

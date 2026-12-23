@@ -44,7 +44,7 @@ impl Sound for Record {
     fn pending(&self) -> usize {
         0
     }
-    fn notes(&self) -> usize {
+    fn notes(&mut self) -> i16 {
         0
     }
     fn wait(&mut self) {}
