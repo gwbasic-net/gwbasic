@@ -5,7 +5,7 @@
 use crate::crunch::{crunch, linget};
 use crate::error::BasicError;
 use crate::files::Open;
-use crate::io::{Clock, Console, FileSystem, Silent, Sound, Typed};
+use crate::io::{Ask, Clock, Console, FileSystem, Silent, Sound, Typed};
 use crate::list::{list, token_len};
 use crate::mbf::{Ev, Event, MathError, Num, Rnd};
 use crate::play::Music;
@@ -177,8 +177,14 @@ pub struct Interp {
     pub(crate) keys: [Vec<u8>; 10],
     /// KEYSW: the last screen line shows them.
     pub(crate) keys_on: bool,
+    /// The attribute COLOR has set.
+    pub(crate) color: u8,
+    /// The color switch of SCREEN.
+    pub(crate) color_burst: bool,
+    /// Active and visible page.
+    pub(crate) pages: (u8, u8),
     /// Line to offer for editing with the next prompt.
-    pub(crate) edit: Option<u16>,
+    pub(crate) edit: Option<(u16, u16)>,
 }
 
 /// What the function keys type at the start.
@@ -240,8 +246,12 @@ impl Interp {
             segment: None,
             keys: KEYS.map(|k| k.to_vec()),
             keys_on: true,
+            color: 7,
+            color_burst: true,
+            pages: (0, 0),
             edit: None,
         };
+        i.con.set_keys(&i.keys, i.keys_on);
         i.clearc();
         i
     }
@@ -417,8 +427,9 @@ impl Interp {
         self.crdonz();
         self.say(e.message());
         self.in_line(self.errlin);
+        self.con.mark_prompt();
         if e == BasicError::SYNTAX && !direct && !self.protected {
-            self.edit = Some(self.errlin);
+            self.edit = Some((self.errlin, self.tp));
         }
         false
     }
@@ -527,35 +538,67 @@ impl Interp {
         while self.prompt() {}
     }
 
+    /// A line from the program around the interpreter.
+    pub fn print_line(&mut self, text: &str) {
+        self.say(text);
+        self.crdo();
+    }
+
+    /// Let the music end.
+    pub fn finish_sound(&mut self) {
+        self.con.flush();
+        self.sound.finish();
+    }
+
     /// READY: say "Ok" at the start of a line.
     pub fn ready(&mut self) {
         self.crdonz();
         self.say("Ok");
+        self.con.mark_prompt();
         self.crdo();
     }
 
     /// MAIN: read a line and act on it. False ends the session.
     fn prompt(&mut self) -> bool {
         self.curlin = DIRECT;
+        let mut head = Vec::new();
         if let Some(a) = self.auto {
             let used = matches!(self.mem.find(a.line), Find::Found(..));
-            let mut head = format!("{}", a.line).into_bytes();
+            head = format!("{}", a.line).into_bytes();
             head.push(if used { b'*' } else { b' ' });
-            self.out(&head);
         }
-        let text = self.edit.take().and_then(|n| self.listing(n));
-        let line = match self.con.read_line(&text.unwrap_or_default(), true) {
+        let text = self.edit.take().and_then(|(n, p)| {
+            let text = self.listing(n)?;
+            // After a syntax error 3.23 puts the cursor where the interpreter was.
+            let Find::Found(a, next) = self.mem.find(n) else {
+                return None;
+            };
+            let mut at = 0;
+            if (a + 4..next).contains(&p) {
+                let before = &self.mem.line_text(a)[..usize::from(p - a - 4)];
+                at = format!("{n} ").len() + list(before).len();
+            }
+            Some((text, at))
+        });
+        let ask = match &text {
+            Some((text, at)) => Ask::Edit { text, at: *at },
+            None if self.auto.is_some() => Ask::Auto(&head),
+            None => Ask::Statement,
+        };
+        let line = match self.con.read_line(ask) {
             Typed::Line(l) => l,
             Typed::Break => {
-                self.auto = None;
                 self.screen.pos = 0;
+                if self.auto.take().is_some() {
+                    self.ready();
+                }
                 return true;
             }
             Typed::Closed => return false,
         };
         self.screen.pos = 0;
         if let Some(a) = self.auto {
-            return self.auto_line(a, &line);
+            return self.auto_line(a, head.ends_with(b"*"), &line);
         }
         self.enter(&line)
     }
@@ -570,17 +613,35 @@ impl Interp {
         Some(l)
     }
 
-    fn auto_line(&mut self, a: Auto, line: &[u8]) -> bool {
-        let next = a.line.checked_add(a.step).filter(|&n| n < 65530);
+    /// `star` if the line was there already.
+    fn auto_line(&mut self, a: Auto, star: bool, line: &[u8]) -> bool {
+        if line.iter().all(|c| matches!(c, b' ' | 9 | 10)) {
+            return true;
+        }
+        if !line.trim_ascii_start()[0].is_ascii_digit() {
+            return self.enter(line);
+        }
+        let line = line.trim_ascii_start();
+        let (n, mut at) = linget(line, 0);
+        at = at.min(line.len());
+        while at > 0 && line[at - 1] == b' ' {
+            at -= 1;
+        }
+        let mut line = &line[at..];
+        if star {
+            line = line.strip_prefix(b"*").unwrap_or(line);
+        }
+        let line = line.strip_prefix(b" ").unwrap_or(line);
+        let next = n.checked_add(a.step).filter(|&n| n < 65530);
         self.auto = next.map(|line| Auto { line, ..a });
-        let blank = line.iter().all(|c| matches!(c, b' ' | 9 | 10));
         // A blank line keeps what is there.
-        if !blank {
-            let stored = self.store(a.line, line);
-            if let Err(e) = stored {
-                self.auto = None;
-                return self.finish(Stop::Error(e));
-            }
+        if line.iter().all(|c| matches!(c, b' ' | 9 | 10)) {
+            return true;
+        }
+        let stored = self.store(n, line);
+        if let Err(e) = stored {
+            self.auto = None;
+            return self.finish(Stop::Error(e));
         }
         true
     }

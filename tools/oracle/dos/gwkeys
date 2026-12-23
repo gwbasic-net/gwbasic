@@ -3,6 +3,8 @@
 # usage: gwkeys <input.txt> [work dir]
 # The work dir is drive C: and keeps any files the session writes. SCREEN.BIN there is the
 # final text screen (mode, columns, cursor column, cursor row, then char/attribute pairs).
+# The byte pair 0, FFh in the input is not typed: it copies the screen, up to 9 times, to
+# SNAPS.BIN in the same format. 0 and a scan code type an extended key.
 # AUDIO=1 records the speaker in audio.raw there, for compare_sound.py; the music then has to end
 # before the time limit.
 # GWARGS: command line for GWBASIC. T: time limit in seconds.

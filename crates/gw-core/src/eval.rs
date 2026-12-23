@@ -304,7 +304,8 @@ impl Interp {
                 self.chrget();
                 Ok(Val::N(Num::Int(self.con.row() as i16)))
             }
-            t::SCREEN | t::POINT => Err(LATER),
+            t::SCREEN => self.screen_function(),
+            t::POINT => Err(LATER),
             t::FN => self.fn_call(),
             _ => self.parens(),
         }
@@ -910,6 +911,26 @@ impl Interp {
         self.mem.free_str(b);
         self.mem.free_str(a);
         Ok(Val::N(Num::Int(at as i16)))
+    }
+
+    /// SCRENF: the character at a place on the screen, or its color.
+    fn screen_function(&mut self) -> R<Val> {
+        self.chrget();
+        self.expect(b'(')?;
+        let row = self.getbyt()?;
+        // Not the row with the function keys.
+        if !(1..=if self.keys_on { 24 } else { 25 }).contains(&row) {
+            return Err(ILLEGAL);
+        }
+        self.expect(b',')?;
+        let col = self.getbyt()?;
+        if !(1..=self.screen.width).contains(&col) {
+            return Err(ILLEGAL);
+        }
+        let color = self.accept(b',') && self.getbyt()? != 0;
+        self.expect(b')')?;
+        let (ch, attr) = self.con.cell(row, col);
+        Ok(Val::N(Num::Int(if color { attr } else { ch }.into())))
     }
 
     /// FIXINP: INPUT$ from the keyboard.

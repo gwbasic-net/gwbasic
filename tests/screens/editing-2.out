@@ -1,0 +1,116 @@
+screen 80 cursor 12,1
+ 1 80*07 |Ok\ff
+ 2 80*07 |KEY OFF
+ 3 80*07 |Ok\ff
+ 4 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+screen 80 cursor 1,5
+ 1 80*07 |Ok\ff         1  0c1z x1xa
+ 2 80*07 |KEY OFF
+ 3 80*07 |Ok\ff
+ 4 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc
+screen 80 cursor 1,25
+ 1 80*07 |Ok\ff         1  0c1z x1xa
+ 2 80*07 |KEY OFF
+ 3 80*07 |Ok\ff
+ 4 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc
+screen 80 cursor 1,28
+ 1 80*07 |Ok\ff         1  0c1z x1xa0zc
+ 2 80*07 |KEY OFF
+ 3 80*07 |Ok\ff
+ 4 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc
+screen 80 cursor 1,28
+ 1 80*07 |Ok\ff         1  0c1z x1xa0zc
+ 2 80*07 |KEY OFF
+ 3 80*07 |Ok\ff
+ 4 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc
+screen 80 cursor 1,1
+ 1 80*07 |Ok\ff         1  0c1z x1xa0zc
+ 2 80*07 |Syntax error\ff
+ 3 80*07 |Ok\ff
+ 4 80*07 |1abREM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc
+screen 80 cursor 4,76
+ 1 80*07 |Ok\ff         1  0c1z x1xa0zc
+ 2 80*07 |bntax error\ff
+ 3 80*07 |Syntax error\ff
+ 4 80*07 |Ok\ffREM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc
+screen 80 cursor 2,78
+ 1 80*07 |Ok\ff         1  0c1z x1xa0zc
+ 2 80*07 |bntax error\ff
+ 3 80*07 |Syntax error\ff
+ 4 80*07 |Ok\ffREM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y0y
+ 5 80*07 |20 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc
+screen 80 cursor 5,2
+ 1 80*07 |Ok\ff      EDIT 20c1z x1xa0zc
+ 2 80*07 |Syntax error\ff
+ 3 80*07 |Ok\fftax error\ff
+ 4 80*07 |Ok\ffREM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y0y
+ 5 80*07 |00 REM c01ycy, yz0y, y-x-1c
+ 6 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+ 7 80*07 |LIST
+ 8 80*07 |10 REM 0bczy  0c01zb  1zy0bz, abzy1abcb 1axa ba10bb1z, za  a0 zxz-x cxb  y00 yx1
+ 9 80*07 |20 REM c01ycy, yz0y, y-x-1c
+10 80*07 |30 REM 0y1cc, 0yyy1acz  ccxzz0aaz ay1c0a yaa x1yz x1abxyayy  0zx001
+11 80*07 |Ok\ff
+12 80*07 |ya0c1y0by yc

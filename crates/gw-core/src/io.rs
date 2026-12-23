@@ -10,14 +10,26 @@ pub enum Typed {
     Closed,
 }
 
+/// What a typed line is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask<'a> {
+    /// At the "Ok" prompt.
+    Statement,
+    /// The same with AUTO's line number on the line. It is part of the result.
+    Auto(&'a [u8]),
+    /// A program line to be changed, with the cursor on the character `at`.
+    Edit { text: &'a [u8], at: usize },
+    /// For INPUT. Without `newline` the cursor stays behind what was typed.
+    Answer { newline: bool },
+}
+
 /// Text in and out. Bytes are code page 437; 10 and 13 move to the start of the next
 /// line.
 pub trait Console {
     /// After the last column the cursor is at the start of the next line at once.
     fn write(&mut self, bytes: &[u8]);
-    /// Read a line, showing what is typed. `text` is already on the line, to be edited.
-    /// With `newline` false the cursor stays behind the text when Enter is pressed.
-    fn read_line(&mut self, text: &[u8], newline: bool) -> Typed;
+    /// Read a line, showing what is typed.
+    fn read_line(&mut self, ask: Ask) -> Typed;
     /// Next key without waiting, for INKEY$. Extended keys are a zero and a scan code.
     fn key(&mut self) -> Option<Vec<u8>>;
     /// Wait for one character, for INPUT$. None is Ctrl-Break or closed input.
@@ -31,9 +43,32 @@ pub trait Console {
     fn row(&self) -> u16 {
         1
     }
+    /// Show what has been written.
+    fn flush(&mut self) {}
+    /// LIST clears the rest of its rows, and does not go to the next row when it has filled
+    /// one. PRINT does the opposite.
+    fn set_listing(&mut self, _on: bool) {}
+    /// "Ok" or an error message has been written.
+    fn mark_prompt(&mut self) {}
+    /// Cursor column, from 1, if the console decides about it.
+    fn column(&self) -> Option<u8> {
+        None
+    }
+    /// Clears every page and goes to page 0.
     fn set_width(&mut self, _columns: u8) {}
+    /// The page that text goes to and the one that is seen.
+    fn set_pages(&mut self, _active: u8, _visible: u8) {}
+    /// Color attribute of what is written next, as the display adapter has it: foreground,
+    /// background from bit 4, blinking in bit 7.
+    fn set_color(&mut self, _attr: u8) {}
+    /// Character and attribute on the screen.
+    fn cell(&self, _row: u8, _column: u8) -> (u8, u8) {
+        (b' ', 7)
+    }
+    /// What the function keys type, and if the last row shows it.
+    fn set_keys(&mut self, _keys: &[Vec<u8>], _on: bool) {}
     /// Move the cursor; row and column count from 1.
-    fn locate(&mut self, _row: u16, _column: u16) {}
+    fn locate(&mut self, _row: u8, _column: u8) {}
     fn show_cursor(&mut self, _on: bool) {}
 }
 

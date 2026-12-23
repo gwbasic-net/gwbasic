@@ -1,7 +1,9 @@
 //! gwbasic: interactive, `gwbasic prog.bas` to run a program and stay, `gwbasic -r
 //! prog.bas` to run it and leave.
 use gw_core::interp::Interp;
-use gw_core::io::{Clock, Console, DateTime, Typed};
+use gw_core::io::{Ask, Clock, Console, DateTime, Typed};
+use gw_core::terminal::Terminal;
+use gw_term::Term;
 use gwbasic::hostfs::HostFs;
 use gwbasic::sound::Speaker;
 use std::io::{BufRead, IsTerminal, Read, Write};
@@ -13,7 +15,7 @@ const USAGE: &str = "usage: gwbasic [-r] [program.bas]
   gwbasic prog.bas     run the program, then go interactive
   gwbasic -r prog.bas  run the program and exit";
 
-/// Plain standard input and output, until the full-screen editor is there. On a terminal
+/// Plain standard input and output, for pipes and files. If the output goes to a terminal,
 /// CLS and LOCATE work through escape sequences.
 struct Stdio {
     terminal: bool,
@@ -58,10 +60,18 @@ impl Console for Stdio {
         let _ = out.write_all(text.as_bytes());
         let _ = out.flush();
     }
-    fn read_line(&mut self, text: &[u8], _newline: bool) -> Typed {
+    fn read_line(&mut self, ask: Ask) -> Typed {
+        let text = match ask {
+            Ask::Edit { text, .. } | Ask::Auto(text) => text,
+            _ => b"",
+        };
+        // AUTO's line number is part of the result.
+        let auto = if let Ask::Auto(n) = ask { n } else { b"" };
         if !text.is_empty() {
             self.write(text);
-            self.write(b"\r");
+            if auto.is_empty() {
+                self.write(b"\r");
+            }
         }
         let mut line = Vec::new();
         match std::io::stdin().lock().read_until(b'\n', &mut line) {
@@ -72,7 +82,7 @@ impl Console for Stdio {
                 }
                 self.column = 1;
                 self.row = (self.row + 1).min(24);
-                Typed::Line(line)
+                Typed::Line([auto, &line].concat())
             }
         }
     }
@@ -95,8 +105,8 @@ impl Console for Stdio {
         self.width = columns.into();
         self.clear();
     }
-    fn locate(&mut self, row: u16, column: u16) {
-        (self.row, self.column) = (row, column);
+    fn locate(&mut self, row: u8, column: u8) {
+        (self.row, self.column) = (row.into(), column.into());
         self.control(&format!("{row};{column}H"));
     }
     fn show_cursor(&mut self, on: bool) {
@@ -151,40 +161,55 @@ impl Clock for System {
     }
 }
 
+/// The full screen if there is a terminal to show it.
+fn console(keep: bool) -> Box<dyn Console> {
+    if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
+        if let Ok(t) = Term::new(keep) {
+            return Box::new(Terminal::new(t));
+        }
+    }
+    Box::new(Stdio::new())
+}
+
 fn start(run_only: bool, file: Option<String>) -> ExitCode {
     let here = std::env::current_dir().unwrap_or_else(|_| ".".into());
+    // Before the screen is taken over, so that this message can be read.
+    let data = match &file {
+        Some(f) => match std::fs::read(f) {
+            Ok(d) => Some(d),
+            Err(e) => {
+                eprintln!("gwbasic: {f}: {e}");
+                return ExitCode::from(2);
+            }
+        },
+        None => None,
+    };
     let clock = System { shift: 0 };
     let mut basic = Interp::new(
-        Box::new(Stdio::new()),
+        console(run_only),
         Box::new(clock),
         Box::new(HostFs::new(here)),
     );
     basic.sound = Box::new(Speaker::system());
-    if let Some(file) = file {
-        let loaded = std::fs::read(&file)
-            .map_err(|e| e.to_string())
-            .and_then(|data| {
-                let loaded = basic.load_program(&data);
-                loaded.map_err(|e| e.message().to_string())
-            });
-        if let Err(e) = loaded {
-            eprintln!("gwbasic: {file}: {e}");
+    if let (Some(data), Some(file)) = (data, file) {
+        if let Err(e) = basic.load_program(&data) {
+            drop(basic);
+            eprintln!("gwbasic: {file}: {}", e.message());
             return ExitCode::from(2);
         }
         let (stay, failed) = basic.run_program();
         if run_only {
             if failed {
-                println!();
+                basic.print_line("");
             }
-            // Let the music end.
-            basic.sound.finish();
+            basic.finish_sound();
             return ExitCode::from(u8::from(failed));
         }
         if !stay {
             return ExitCode::SUCCESS;
         }
     } else {
-        println!("GW-BASIC in Rust {}", env!("CARGO_PKG_VERSION"));
+        basic.print_line(concat!("GW-BASIC in Rust ", env!("CARGO_PKG_VERSION")));
     }
     basic.repl();
     ExitCode::SUCCESS

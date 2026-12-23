@@ -68,6 +68,9 @@ impl Interp {
             self.lpt.extend(s);
         } else {
             self.con.write(s);
+            if let Some(c) = self.con.column() {
+                self.screen.pos = c - 1;
+            }
         }
     }
 

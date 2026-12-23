@@ -1,0 +1,233 @@
+screen 80 cursor 24,1
+ 1 80*07 |Ok\ff
+ 2 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+ 3 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 4 80*07 |1a1xb0 bya0y  yy
+ 5 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+ 6 80*07 |z  c0 cbxyyabzx
+ 7 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 8 80*07 |-
+ 9 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+10 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+11 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+12 80*07 |LIST
+13 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+14 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+15 80*07 |1a1xb0 bya0y  yy
+16 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+17 80*07 |z  c0 cbxyyabzx
+18 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+19 80*07 |-
+20 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+21 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+22 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+23 80*07 |Ok\ff
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 23,1
+ 1 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |1a1xb0 bya0y  yy
+ 3 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+ 4 80*07 |z  c0 cbxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20
+23 80*07 | REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z1a
+24 80*07 |1xb0 bya0y  yy
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 24,6
+ 1 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |1a1xb0 bya0y  yy
+ 3 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+ 4 80*07 |z  c0 cbxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20                                                                    xya c
+23 80*07 |by z0yabb1x-0ybyb  zzyaxz zzxbxzxy, yaa1, xbz00zyxy, yz x1zaz y 0yb11bc-b0xaa0yx
+24 80*07 |  yc
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 1,1
+ 1 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |1a1xb0 bya0y  yy
+ 3 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+ 4 80*07 |z  c0 cbxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20                                                                    xya c
+23 80*07 |by z0yabb1x-0ybyb  zzyaxz zzxbxzxy, yaa1, xbz00zyxy, yz x1zaz y 0yb11bc-b0xaa0yx
+24 80*07 |  yc
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 3,7
+ 1 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |1a1xb0 bya0y  yy
+ 3 80*07 |bxx1c1y0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1bz  c0 c
+ 4 80*07 |bxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20                                                                    xya c
+23 80*07 |by z0yabb1x-0ybyb  zzyaxz zzxbxzxy, yaa1, xbz00zyxy, yz x1zaz y 0yb11bc-b0xaa0yx
+24 80*07 |  yc
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 1,1
+ 1 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |1a1xb0 bya0y  yy
+ 3 80*07 |1b1yaa, a0x, bx1a10ac, yc0b0y zz1yzb-yyyczc0bc  c 1b00-yy0xa b  yc1-z0c1bz  c0 c
+ 4 80*07 |bxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20                                                                    xya c
+23 80*07 |by z0yabb1x-0ybyb  zzyaxz zzxbxzxy, yaa1, xbz00zyxy, yz x1zaz y 0yb11bc-b0xaa0yx
+24 80*07 |  yc
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 2,1
+ 1 80*07 |0zbzax x0azcEDIT 20, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |1a1xb0 bya0y  yy
+ 3 80*07 |1b1yaa, a0x, bx1a10ac, yc0b0y zz1yzb-yyyczc0bc  c 1b00-yy0xa b  yc1-z0c1bz  c0 c
+ 4 80*07 |bxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20                                                                    xya c
+23 80*07 |by z0yabb1x-0ybyb  zzyaxz zzxbxzxy, yaa1, xbz00zyxy, yz x1zaz y 0yb11bc-b0xaa0yx
+24 80*07 |  yc
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 3,61
+ 1 80*07 |EDIT 20x0azcEDIT 20, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |Illegal function call\ff
+ 3 80*07 |Ok\ffyaa, a0x, bx1a10ac, yc0b0y zz1yzb-yyyczc0bc  c 1b00-yy0xa b  yc1-z0c1bz  c0 c
+ 4 80*07 |bxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20                                                                    xya c
+23 80*07 |by z0yabb1x-0ybyb  zzyaxz zzxbxzxy, yaa1, xbz00zyxy, yz x1zaz y 0yb11bc-b0xaa0yx
+24 80*07 |  yc
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN
+screen 80 cursor 4,61
+ 1 80*07 |EDIT 20x0azcEDIT 20, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+ 2 80*07 |Illegal function call\ff
+ 3 80*07 |Ok\ffyaa, a0x, bx1a10ac, yc0b0y zz1yzb-yyyczc0bc  c 1b00-yy0xa b  yc1-z0c1bz  c0 c
+ 4 80*07 |bxyyabzx
+ 5 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+ 6 80*07 |-
+ 7 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+ 8 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+ 9 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+10 80*07 |LIST
+11 80*07 |10 REM cy1 0a a0ac-y1y  1ybb0bb0z-0b1  cabb0b1a1 a bbb x  1z01 x0a0c  yz, 0 b 0
+12 80*07 |20 REM yyy1xxy 0 zy, azzx1bzb bcz, yca0b babc 0y0x01  zxb1zc-0b10 11ca-yc0xaa 1z
+13 80*07 |1a1xb0 bya0y  yy
+14 80*07 |30 REM bxx1cxy0-yb0a-bbz c cy0abaaz1 x  xba  1aczc0bc  c 1b00-yy0xa b  yc1-z0c1b
+15 80*07 |z  c0 cbxyyabzx
+16 80*07 |40 REM ybzx, z0cc1zzc  1 xyx0aax1x yacab11cy, 0, 11cac cc0abbzc  yca0az1z yxycya
+17 80*07 |-
+18 80*07 |50 REM 11zyc1axz, by0b0  zzz101y0y, x10cx, zy1 zcy  cac by0zyyc-1xyaac 1  xcy b0
+19 80*07 |1bay 0z0ya cbzczycy bxycbc1zy 0cyca, xc  0y0a1, 011z1c, 0bz1 b1az  1 b0011y cc1b
+20 80*07 |ybbz y0acyy1y-0cxyxxc-az0-zabzyb, axbbcbzzb, ba
+21 80*07 |Ok\ff
+22 80*07 |EDIT 20                                                                    xya c
+23 80*07 |by z0yabb1x-0ybyb  zzyaxz zzxbxzxy, yaa1, xbz00zyxy, yz x1zaz y 0yb11bc-b0xaa0yx
+24 80*07 |  yc
+25 1*07 5*70 3*07 4*70 4*07 5*70 3*07 5*70 3*07 5*70 3*07 6*70 2*07 5*70 3*07 6*70 2*07 4*70 4*07 6*70 1*07 |1LIST   2RUN\1b   3LOAD"  4SAVE"  5CONT\1b  6,"LPT1 7TRON\1b  8TROFF\1b 9KEY    0SCREEN

@@ -1,0 +1,407 @@
+//! The full-screen console: the screen model, the editor's keys (SCNEDT.ASM) and the
+//! function keys (GIOKYB.ASM), on top of something that shows cells and delivers keys.
+
+use crate::io::{Ask, Console, Typed};
+use crate::screen::{ctl, Cell, Screen};
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    Char(u8),
+    /// A key without a character, by its scan code.
+    Scan(u8),
+    /// Ctrl-Break
+    Break,
+    /// There is no keyboard any more.
+    Closed,
+}
+
+pub trait Display {
+    fn update(&mut self, screen: &Screen);
+    /// The next key, waiting up to `wait` for it. With no time at all a program is running
+    /// that has not asked for a key. Then pasted text had better wait.
+    fn key(&mut self, wait: Duration) -> Option<Key>;
+}
+
+/// How often a running program's output is shown and Ctrl-Break looked for.
+const FRAME: Duration = Duration::from_millis(15);
+/// What to wait for a key that may be there.
+const GLANCE: Duration = Duration::from_micros(1);
+/// KYBQSZ, about: further keys are lost.
+const QUEUE: usize = 32;
+
+pub struct Terminal<D> {
+    pub screen: Screen,
+    pub display: D,
+    typed: VecDeque<Key>,
+    /// The rest of a function key's text.
+    text: VecDeque<u8>,
+    keys: Vec<Vec<u8>>,
+    keys_on: bool,
+    broke: bool,
+    closed: bool,
+    last: Instant,
+    listing: bool,
+    /// The pages that are not active.
+    pages: [Vec<Cell>; 8],
+    active: u8,
+    visible: u8,
+}
+
+impl<D: Display> Terminal<D> {
+    pub fn new(display: D) -> Self {
+        Terminal {
+            screen: Screen::default(),
+            display,
+            typed: VecDeque::new(),
+            text: VecDeque::new(),
+            keys: vec![Vec::new(); 10],
+            keys_on: false,
+            broke: false,
+            closed: false,
+            last: Instant::now(),
+            listing: false,
+            pages: Default::default(),
+            active: 0,
+            visible: 0,
+        }
+    }
+
+    fn refresh(&mut self) {
+        if self.active == self.visible {
+            self.display.update(&self.screen);
+        } else {
+            let mut seen = self.screen.clone();
+            seen.swap_cells(&mut self.pages[usize::from(self.visible)].clone());
+            self.display.update(&seen);
+        }
+        self.last = Instant::now();
+    }
+
+    fn take(&mut self, key: Key) {
+        match key {
+            Key::Break => {
+                self.broke = true;
+                self.typed.clear();
+                self.text.clear();
+            }
+            Key::Closed => self.closed = true,
+            _ if self.typed.len() < QUEUE => self.typed.push_back(key),
+            _ => {}
+        }
+    }
+
+    fn poll(&mut self, wait: Duration) {
+        while !self.closed && self.typed.len() < QUEUE {
+            let Some(k) = self.display.key(wait) else {
+                break;
+            };
+            self.take(k);
+        }
+    }
+
+    /// CHSNS: the next key, with function keys replaced by their text.
+    fn next(&mut self) -> Option<Key> {
+        loop {
+            if let Some(c) = self.text.pop_front() {
+                return Some(Key::Char(c));
+            }
+            let k = self.typed.pop_front()?;
+            match k {
+                Key::Scan(s @ 59..=68) if !self.keys[usize::from(s - 59)].is_empty() => {
+                    self.text = self.keys[usize::from(s - 59)].iter().copied().collect();
+                }
+                _ => return Some(k),
+            }
+        }
+    }
+
+    /// None is Ctrl-Break or the end of input.
+    fn wait_for_key(&mut self) -> Option<Key> {
+        self.refresh();
+        loop {
+            if self.broke || self.closed {
+                return None;
+            }
+            if let Some(k) = self.next() {
+                return Some(k);
+            }
+            if let Some(k) = self.display.key(Duration::from_millis(500)) {
+                self.take(k);
+            }
+        }
+    }
+
+    fn line_end(&mut self) {
+        self.screen.control(ctl::RETURN);
+        self.screen.control(ctl::LINE_FEED);
+    }
+
+    /// KEYDSP: the function keys in the last row.
+    fn show_keys(&mut self) {
+        let mut row = Vec::new();
+        if self.keys_on {
+            let normal = self.screen.attr;
+            // Measured on 3.23. XFGBG in the source swaps the two colors.
+            let swapped = if normal & 0x70 == 0 { 0x70 } else { 7 };
+            for n in 0..usize::from(self.screen.width() / 8) {
+                let digit = b'0' + ((n + 1) % 10) as u8;
+                row.push(Cell {
+                    ch: digit,
+                    attr: normal,
+                });
+                let text = &self.keys[n];
+                for i in 0..6 {
+                    let (ch, attr) = match text.get(i) {
+                        Some(10 | 13) => (27, swapped),
+                        Some(c) => (*c, swapped),
+                        None => (b' ', normal),
+                    };
+                    row.push(Cell { ch, attr });
+                }
+                row.push(Cell {
+                    ch: b' ',
+                    attr: normal,
+                });
+            }
+        }
+        self.screen.status(row);
+    }
+}
+
+/// What Alt and a letter type in the editor, from Q (scan code 16), A (30) and Z (44).
+const ALT: [(u8, &[&str]); 3] = [
+    (
+        16,
+        &[
+            "Q", "WIDTH ", "ELSE ", "RUN ", "THEN ", "Y", "USING ", "INPUT ", "OPEN ", "PRINT ",
+        ],
+    ),
+    (
+        30,
+        &[
+            "AUTO ", "SCREEN ", "DELETE ", "FOR ", "GOTO ", "HEX$ ", "J", "KEY ", "LOCATE ",
+        ],
+    ),
+    (
+        44,
+        &["Z", "XOR ", "COLOR ", "VAL ", "BSAVE ", "NEXT ", "MOTOR "],
+    ),
+];
+
+fn alt_word(key: Key) -> Option<&'static str> {
+    let Key::Scan(s) = key else { return None };
+    ALT.iter()
+        .find_map(|(first, words)| words.get(usize::from(s.checked_sub(*first)?)))
+        .copied()
+}
+
+/// The editing keys, as measured on 3.23. The other control characters are shown.
+fn function(key: Key) -> Option<u8> {
+    Some(match key {
+        Key::Char(27) => ctl::DELETE_LINE,
+        Key::Char(c @ (2 | 5..=14 | 18 | 28..=31)) => c,
+        Key::Scan(71) => ctl::HOME,
+        Key::Scan(72) => ctl::UP,
+        Key::Scan(75) => ctl::LEFT,
+        Key::Scan(77) => ctl::RIGHT,
+        Key::Scan(79) => ctl::APPEND,
+        Key::Scan(80) => ctl::DOWN,
+        Key::Scan(82) => ctl::INSERT,
+        Key::Scan(83) => ctl::DELETE,
+        Key::Scan(115) => ctl::BACK_WORD,
+        Key::Scan(116) => ctl::NEXT_WORD,
+        Key::Scan(117) => ctl::CLEAR_TO_END,
+        Key::Scan(119) => ctl::CLEAR,
+        _ => return None,
+    })
+}
+
+impl<D: Display> Console for Terminal<D> {
+    fn write(&mut self, bytes: &[u8]) {
+        for &c in bytes {
+            match c {
+                7 => {}
+                13 => {
+                    // LIST leaves no old text behind its lines.
+                    if self.listing {
+                        self.screen.control(ctl::CLEAR_TO_END);
+                    }
+                    self.line_end();
+                }
+                9..=12 | 28..=31 => self.screen.control(c),
+                _ => {
+                    self.screen.show(c);
+                    if !self.listing {
+                        self.screen.wrap();
+                    }
+                }
+            }
+        }
+        if self.last.elapsed() > FRAME {
+            self.refresh();
+        }
+    }
+
+    /// INLIN
+    fn read_line(&mut self, ask: Ask) -> Typed {
+        let answer = matches!(ask, Ask::Answer { .. });
+        let edit = matches!(ask, Ask::Edit { .. });
+        if let Ask::Edit { text, .. } | Ask::Auto(text) = ask {
+            self.screen.set_editing(edit);
+            if edit {
+                self.screen.control(ctl::CLEAR_TO_END);
+            }
+            for &c in text {
+                match c {
+                    10 => self.screen.control(c),
+                    _ => self.screen.show(c),
+                }
+            }
+        }
+        self.screen.begin(answer, edit);
+        if let Ask::Edit { at, .. } = ask {
+            for _ in 0..at {
+                self.screen.control(ctl::RIGHT);
+            }
+        }
+        let done = loop {
+            let Some(key) = self.wait_for_key() else {
+                break false;
+            };
+            if let Some(word) = alt_word(key) {
+                self.text = word.bytes().collect();
+                continue;
+            }
+            if key == Key::Char(13) {
+                break true;
+            }
+            match (function(key), key) {
+                (Some(f), _) => self.screen.control(f),
+                (None, Key::Char(c)) => self.screen.show(c),
+                _ => {}
+            }
+        };
+        let mut line = self.screen.read(answer);
+        if !answer {
+            while matches!(line.last(), Some(b' ' | 10 | 0)) {
+                line.pop();
+            }
+        }
+        self.screen.set_editing(false);
+        // The source goes to the end of the logical line first. 3.23 only leaves the row.
+        if !done || !matches!(ask, Ask::Answer { newline: false }) {
+            self.line_end();
+        }
+        self.refresh();
+        match done {
+            true => Typed::Line(line),
+            false if self.closed => Typed::Closed,
+            false => {
+                self.broke = false;
+                Typed::Break
+            }
+        }
+    }
+
+    fn key(&mut self) -> Option<Vec<u8>> {
+        if self.last.elapsed() > FRAME {
+            self.refresh();
+        }
+        if self.typed.is_empty() && self.text.is_empty() {
+            self.poll(GLANCE);
+        }
+        Some(match self.next()? {
+            Key::Scan(s) => vec![0, s],
+            Key::Char(c) => vec![c],
+            _ => return None,
+        })
+    }
+
+    fn wait_key(&mut self) -> Option<u8> {
+        match self.wait_for_key() {
+            Some(Key::Char(c)) => Some(c),
+            Some(_) => Some(0),
+            None => {
+                self.broke = false;
+                None
+            }
+        }
+    }
+
+    fn broke(&mut self) -> bool {
+        if self.last.elapsed() > FRAME {
+            self.refresh();
+            // With a full queue this looks for Ctrl-Break only.
+            while let Some(k) = self.display.key(Duration::ZERO) {
+                self.take(k);
+                if self.closed {
+                    break;
+                }
+            }
+        }
+        std::mem::take(&mut self.broke)
+    }
+
+    fn clear(&mut self) {
+        self.screen.clear(true);
+        self.show_keys();
+    }
+    fn flush(&mut self) {
+        self.refresh();
+    }
+    fn set_listing(&mut self, on: bool) {
+        self.listing = on;
+    }
+    fn mark_prompt(&mut self) {
+        self.screen.mark();
+    }
+    fn row(&self) -> u16 {
+        self.screen.row().into()
+    }
+    fn column(&self) -> Option<u8> {
+        Some(self.screen.col())
+    }
+    fn set_width(&mut self, columns: u8) {
+        let (attr, cursor) = (self.screen.attr, self.screen.cursor);
+        self.screen = Screen::new(columns);
+        (self.screen.attr, self.screen.cursor) = (attr, cursor);
+        self.pages = Default::default();
+        (self.active, self.visible) = (0, 0);
+        self.show_keys();
+    }
+    fn set_pages(&mut self, active: u8, visible: u8) {
+        let blank = Screen::new(self.screen.width());
+        for p in &mut self.pages {
+            if p.is_empty() {
+                p.extend(blank.cells());
+            }
+        }
+        if active != self.active {
+            self.screen
+                .swap_cells(&mut self.pages[usize::from(self.active)]);
+            self.screen.swap_cells(&mut self.pages[usize::from(active)]);
+        }
+        (self.active, self.visible) = (active, visible);
+        self.show_keys();
+    }
+    fn locate(&mut self, row: u8, column: u8) {
+        self.screen.locate(row, column);
+    }
+    fn show_cursor(&mut self, on: bool) {
+        self.screen.cursor = on;
+    }
+    fn set_color(&mut self, attr: u8) {
+        self.screen.attr = attr;
+    }
+    fn cell(&self, row: u8, column: u8) -> (u8, u8) {
+        let c = self.screen.cell(row, column);
+        (c.ch, c.attr)
+    }
+    fn set_keys(&mut self, keys: &[Vec<u8>], on: bool) {
+        self.keys = keys.to_vec();
+        self.keys_on = on;
+        self.show_keys();
+    }
+}

@@ -6,4 +6,5 @@ license.workspace = true
 
 [dependencies]
 gw-core = { path = "../gw-core" }
+gw-term = { path = "../gw-term" }
 libc = "0.2"

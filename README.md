@@ -15,18 +15,44 @@ Working: the core interpreter (phase 1) and files (phase 2): OPEN in all modes a
 sequential and random files, FIELD, LSET, RSET, LOAD, SAVE (tokenized, `,A` and `,P`), MERGE, CHAIN,
 COMMON, FILES, KILL, NAME, MKDIR, CHDIR and RMDIR.
 
-PLAY, SOUND, BEEP, PLAY(n), LOCATE and KEY work too, with sound on macOS. Elsewhere the music only takes its time.
+The text screen (phase 3): the full-screen editor, COLOR, LOCATE, CLS, WIDTH 40 and 80, SCREEN 0 with its
+pages, SCREEN(row, column), KEY and the function keys, INKEY$, CSRLIN and POS.
 
-Not there yet: the full-screen editor, COLOR, graphics, events (ON PLAY, KEY(n)), BSAVE and BLOAD. These stop with
-"Advanced Feature". EDIT shows the line but cannot edit it. At most three files can be open and
+PLAY, SOUND, BEEP and PLAY(n), with sound on macOS. Elsewhere the music only takes its time.
+
+Not there yet: graphics, events (ON PLAY, ON TIMER, KEY(n)), BSAVE and BLOAD. These stop with
+"Advanced Feature". At most three files can be open and
 records are at most 128 bytes, as in GW-BASIC started without /F and /S.
 
 File names work as in DOS: any case, 8.3 characters, `\` between directories. `C:\` is the
 directory you start gwbasic in.
 
+## The screen
+
+In a terminal window of at least 80 by 25 characters gwbasic takes the whole screen, as the original does. Move to
+any line with the cursor keys, change it, and press Enter.
+
+| Key | Does |
+|---|---|
+| Insert, Ctrl-R | insert or overwrite |
+| Delete, Backspace | delete the character at, or before, the cursor |
+| Home, Ctrl-L (Ctrl-Home) | to the first row; clear the screen |
+| End, Ctrl-N | to the end of the line |
+| Ctrl-E (Ctrl-End) | clear to the end of the line |
+| Ctrl-B, Ctrl-F (Ctrl-Left, Ctrl-Right) | previous, next word |
+| Esc | clear the line |
+| Ctrl-C | Break |
+| F1 to F10 | LIST, RUN, LOAD", SAVE", CONT, ,"LPT1:", TRON, TROFF, KEY, SCREEN 0,0,0 |
+| Alt with a letter | a keyword: A AUTO, B BSAVE, C COLOR, D DELETE, E ELSE, F FOR, G GOTO, H HEX$, I INPUT, K KEY, L LOCATE, M MOTOR, N NEXT, O OPEN, P PRINT, R RUN, S SCREEN, T THEN, U USING, V VAL, W WIDTH, X XOR |
+
+macOS keeps some of these for itself. On a MacBook hold fn for F1 to F10. In Terminal, switch on "Use Option as Meta
+key" in the profile's keyboard settings for the Alt keys. SYSTEM leaves gwbasic.
+
+If the input or output is a pipe or a file, gwbasic reads and writes plain lines instead.
+
 ## Tests
 
-`cargo test` needs nothing else. `tests/sessions` and `tests/files` hold what the real 3.23 showed and wrote for the
-same input; `tools/oracle/record.sh` records it again, given DOSBox and your own copy of GWBASIC.EXE.
+`cargo test` needs nothing else. `tests/sessions`, `tests/files` and `tests/screens` hold what the real 3.23 showed and wrote for the
+same input; `tools/oracle/record.sh` and `screens.py` record it again, given DOSBox and your own copy of GWBASIC.EXE.
 
 See `docs/decisions.md` for where the port, the source and 3.23 disagree.

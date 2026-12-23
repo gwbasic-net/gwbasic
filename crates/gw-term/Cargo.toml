@@ -1,0 +1,9 @@
+[package]
+name = "gw-term"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gw-core = { path = "../gw-core" }
+crossterm = "0.29"

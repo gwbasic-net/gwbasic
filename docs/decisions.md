@@ -54,6 +54,10 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 21 | PLAY has `<` and `>`, which stay within octaves 0 to 6. From 3.23, not in the source | `PLYTAB` |
 | 22 | PLAY(n) is the number of notes that have not started. In 3.23 it drifts, up to 16 too high, after foreground and background music are mixed, and can be -1. This is not copied | |
 | 23 | SOUND above 20000 Hz is silent. It still takes its time | |
+| 24 | The editor follows 3.23 where it differs from SCNEDT and SCNDRV: Enter goes to the next row, not past the logical line; LIST and EDIT clear the rest of their rows; EDIT after a syntax error puts the cursor where the interpreter was; ^A, ^D, ^U, ^W, ^Z and DEL (127) are shown as characters; Tab from column 8 goes to 17 | `INLIN`, `FUNTAB` |
+| 25 | A line that starts with a control character such as ^Z is a "Syntax error". 3.23 takes the byte for a number constant and says "Ok" | |
+| 26 | Ctrl-C and Ctrl-Break are the same key. In 3.23 the keyboard interrupt sees them first, which DOSBox's typed keys do not reach, so Break in a running program follows the source and is not checked against 3.23 | `CNTCCN` |
+| 27 | After `COLOR 15,8` and similar, with a background of 8, the function keys in the last row are black on white. 3.23 shows them white on black | |
 
 ## How it was checked, all against 3.23
 
@@ -70,6 +74,11 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 - `tests/files/*.in` are recorded the same way, with the files 3.23 left behind in `NAME.d`. The
   port has to write the same bytes, protected (`SAVE ,P`) files included.
 - 1,500 damaged program files were loaded, listed, saved, renumbered and run. None crashed the port.
+- `tests/screens/*.keys` are typed at the full screen by `tools/oracle/screens.py`. The port has to show the same
+  characters, colors and cursor.
+- Random editing: 380 sessions of about 60 keys each, 60 of them in color, with 9 copies of the screen in a
+  session. 370 are the same in every cell. Of the others, 4 differ only in the foreground color of empty cells and
+  4 are decision 25. Two, off by a row after editing among long lines, are not explained.
 - `compare_sound.py`: two programs of 299 and 209 notes, played by 3.23 and recorded from DOSBox's
   speaker. Every note agrees in pitch, length and order, except that the recording cut off the end
   of the last one.

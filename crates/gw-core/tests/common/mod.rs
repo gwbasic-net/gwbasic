@@ -2,9 +2,12 @@
 //! tools/oracle/dos/gwkeys does with the real GW-BASIC.
 #![allow(dead_code)]
 use gw_core::interp::Interp;
-use gw_core::io::{Clock, Console, DateTime, FileSystem, Typed};
+use gw_core::io::{Ask, Clock, Console, DateTime, FileSystem, NoFiles, Typed};
+use gw_core::screen::Screen;
+use gw_core::terminal::{Display, Key, Terminal};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 struct Script {
     keys: Vec<u8>,
@@ -37,7 +40,14 @@ impl Console for Script {
             }
         }
     }
-    fn read_line(&mut self, text: &[u8], newline: bool) -> Typed {
+    fn read_line(&mut self, ask: Ask) -> Typed {
+        let text = match ask {
+            Ask::Edit { text, .. } | Ask::Auto(text) => text,
+            _ => b"",
+        };
+        let newline = ask != Ask::Answer { newline: false };
+        // AUTO's line number is part of the result.
+        let auto = if let Ask::Auto(n) = ask { n } else { b"" };
         self.write(text);
         let mut line = Vec::new();
         loop {
@@ -54,7 +64,7 @@ impl Console for Script {
         if newline && (self.col > 0 || line.is_empty()) {
             self.write(b"\r");
         }
-        Typed::Line(line)
+        Typed::Line([auto, &line].concat())
     }
     fn key(&mut self) -> Option<Vec<u8>> {
         self.next().map(|c| vec![c])
@@ -80,6 +90,18 @@ impl Clock for Fixed {
     }
 }
 
+fn clock() -> Fixed {
+    Fixed(DateTime {
+        year: 2026,
+        month: 12,
+        day: 23,
+        hour: 7,
+        minute: 2,
+        second: 58,
+        hundredth: 50,
+    })
+}
+
 type Shown = Rc<RefCell<Vec<u8>>>;
 
 fn start(input: &str, fs: Box<dyn FileSystem>) -> (Interp, Shown) {
@@ -91,16 +113,7 @@ fn start(input: &str, fs: Box<dyn FileSystem>) -> (Interp, Shown) {
         row: 4,
         col: 0,
     };
-    let clock = Fixed(DateTime {
-        year: 2026,
-        month: 12,
-        day: 23,
-        hour: 7,
-        minute: 2,
-        second: 58,
-        hundredth: 50,
-    });
-    let basic = Interp::new(Box::new(con), Box::new(clock), fs);
+    let basic = Interp::new(Box::new(con), Box::new(clock()), fs);
     (basic, shown)
 }
 
@@ -115,5 +128,73 @@ pub fn session(input: &str, fs: Box<dyn FileSystem>) -> String {
 
 /// An interpreter to call directly.
 pub fn interp() -> Interp {
-    start("", Box::new(gw_core::io::NoFiles)).0
+    start("", Box::new(NoFiles)).0
+}
+
+/// Keys for the full-screen console, in the format of tools/oracle/dos/gwkeys: 0 and a scan
+/// code, or 0, FFh to copy the screen.
+struct Keys {
+    keys: Vec<u8>,
+    at: usize,
+    looks: u32,
+    screen: Vec<u8>,
+    copies: Rc<RefCell<Vec<Vec<u8>>>>,
+}
+
+impl Display for Keys {
+    fn update(&mut self, s: &Screen) {
+        self.screen = vec![
+            if s.width() == 80 { 3 } else { 1 },
+            s.width(),
+            s.col() - 1,
+            s.row() - 1,
+        ];
+        self.screen
+            .extend(s.cells().iter().flat_map(|c| [c.ch, c.attr]));
+        self.screen.resize(4004, 0);
+    }
+    fn key(&mut self, wait: Duration) -> Option<Key> {
+        // A program that only looks for a key gets the next one after a while.
+        if wait < Duration::from_millis(1) {
+            self.looks += 1;
+            if self.looks < 20 {
+                return None;
+            }
+        }
+        self.looks = 0;
+        loop {
+            let rest = &self.keys[self.at..];
+            let (key, n) = match *rest {
+                [] => (Key::Closed, 0),
+                [0, 0xFF, ..] => {
+                    self.copies.borrow_mut().push(self.screen.clone());
+                    self.at += 2;
+                    continue;
+                }
+                [3, ..] => (Key::Break, 1),
+                [0, 0, ..] => (Key::Break, 2),
+                [0, scan, ..] => (Key::Scan(scan), 2),
+                [b'\n', ..] => (Key::Char(13), 1),
+                [c, ..] => (Key::Char(c), 1),
+            };
+            self.at += n;
+            return Some(key);
+        }
+    }
+}
+
+/// Type `keys` at the full-screen console. Returns the screens copied on the way: mode, width,
+/// cursor column and row from 0, then characters and attributes.
+pub fn screens(keys: &[u8]) -> Vec<Vec<u8>> {
+    let copies = Rc::new(RefCell::new(Vec::new()));
+    let con = Terminal::new(Keys {
+        keys: keys.to_vec(),
+        at: 0,
+        looks: 0,
+        screen: Vec::new(),
+        copies: copies.clone(),
+    });
+    let mut basic = Interp::new(Box::new(con), Box::new(clock()), Box::new(NoFiles));
+    basic.repl();
+    copies.take()
 }

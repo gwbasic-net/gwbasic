@@ -2,7 +2,7 @@
 //! `tones prog.bas` prints Hertz and milliseconds, `tones prog.bas out.wav` writes a WAV file.
 //! To compare with a recording of the real GW-BASIC.
 use gw_core::interp::Interp;
-use gw_core::io::{Clock, Console, DateTime, NoFiles, Sound, Tone, Typed};
+use gw_core::io::{Ask, Clock, Console, DateTime, NoFiles, Sound, Tone, Typed};
 use gwbasic::sound::{milliseconds, Voice, RATE};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -12,7 +12,7 @@ impl Console for Nothing {
     fn write(&mut self, bytes: &[u8]) {
         eprint!("{}", String::from_utf8_lossy(bytes).replace('\r', "\n"));
     }
-    fn read_line(&mut self, _: &[u8], _: bool) -> Typed {
+    fn read_line(&mut self, _: Ask) -> Typed {
         Typed::Closed
     }
     fn key(&mut self) -> Option<Vec<u8>> {

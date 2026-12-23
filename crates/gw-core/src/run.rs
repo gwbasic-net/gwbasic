@@ -4,7 +4,7 @@
 use crate::error::BasicError;
 use crate::eval::{Val, Var, LATER};
 use crate::interp::{Auto, Frame, Interp, Out, Stop, DIRECT, R};
-use crate::io::{DateTime, Typed};
+use crate::io::{Ask, DateTime, Typed};
 use crate::mbf::{self, Ev, Num};
 use crate::program::{Find, TXTTAB};
 use crate::tokens as t;
@@ -77,7 +77,9 @@ impl Interp {
                 if c == t::LLIST {
                     self.output = Out::Printer;
                 }
+                self.con.set_listing(true);
                 self.list_lines(first, last.unwrap_or(LAST));
+                self.con.set_listing(false);
                 self.output = Out::Screen;
                 Err(Stop::Ready)
             }
@@ -113,14 +115,14 @@ impl Interp {
             t::EDIT => {
                 let n = self.linspc();
                 if !self.end() {
-                    return Err(SYNTAX);
+                    return Err(ILLEGAL);
                 }
                 self.unprotected()?;
                 self.dot = n;
                 if !matches!(self.mem.find(n), Find::Found(..)) {
                     return Err(BasicError::UNDEFINED_LINE.into());
                 }
-                self.edit = Some(n);
+                self.edit = Some((n, 0));
                 Err(Stop::Main)
             }
             t::ERROR => {
@@ -154,11 +156,9 @@ impl Interp {
             t::WRITE => self.write_statement(),
             t::OPTION => self.option(),
             t::RANDOMIZE => self.randomize(),
-            t::CLS => {
-                self.con.clear();
-                self.screen.pos = 0;
-                Ok(())
-            }
+            t::CLS => self.cls(),
+            t::COLOR => self.color(),
+            t::SCREEN => self.screen_statement(),
             t::BEEP => self.beep(),
             t::SOUND => self.sound_statement(),
             t::LOCATE => self.locate(),
@@ -768,7 +768,7 @@ impl Interp {
 
     /// SINLIN: a typed line, put into BUF.
     fn type_line(&mut self, newline: bool) -> R<()> {
-        let mut line = match self.con.read_line(b"", newline) {
+        let mut line = match self.con.read_line(Ask::Answer { newline }) {
             Typed::Line(l) => l,
             Typed::Break => {
                 self.crdonz();
@@ -779,6 +779,8 @@ impl Interp {
         line.truncate(254);
         self.screen.pos = if newline {
             0
+        } else if let Some(c) = self.con.column() {
+            c - 1
         } else {
             ((usize::from(self.screen.pos) + line.len()) % 80) as u8
         };
@@ -1085,6 +1087,9 @@ impl Interp {
             return Err(LATER);
         }
         let n = self.getbyt()?;
+        if self.accept(b',') && !self.end() && self.getbyt()? != 25 {
+            return Err(ILLEGAL);
+        }
         if !self.end() {
             return Err(SYNTAX);
         }
@@ -1092,6 +1097,7 @@ impl Interp {
             return Err(ILLEGAL);
         }
         if n != self.screen.width {
+            self.pages = (0, 0);
             self.con.set_width(n);
             self.screen.width = n;
             self.screen.pos = 0;
@@ -1111,14 +1117,99 @@ impl Interp {
         Ok(Some(n))
     }
 
+    /// GTPRMS: a list of bytes, of which some may be left out.
+    fn params(&mut self, most: usize) -> R<Vec<Option<u8>>> {
+        let mut list = Vec::new();
+        if self.end() {
+            return Ok(list);
+        }
+        loop {
+            if self.end() {
+                return Err(BasicError::MISSING_OPERAND.into());
+            }
+            list.push(match self.cur() {
+                b',' => None,
+                _ => Some(self.getbyt()?),
+            });
+            if self.end() {
+                break;
+            }
+            if !self.accept(b',') {
+                return Err(ILLEGAL);
+            }
+        }
+        if list.len() > most {
+            return Err(ILLEGAL);
+        }
+        list.resize(most, None);
+        Ok(list)
+    }
+
+    /// CLS, with 0 for everything, 1 for the graphics and 2 for the text window.
+    fn cls(&mut self) -> R<()> {
+        match self.params(1)?.first() {
+            Some(Some(3..)) => return Err(ILLEGAL),
+            // There are no graphics.
+            Some(Some(1)) => return Ok(()),
+            _ => {}
+        }
+        self.con.clear();
+        self.screen.pos = 0;
+        Ok(())
+    }
+
+    /// COLOR foreground, background, border, for text.
+    fn color(&mut self) -> R<()> {
+        let old = self.color;
+        let new = self.params(3)?;
+        if new.is_empty() || new[0] > Some(31) || new[1] > Some(15) || new[2] > Some(15) {
+            return Err(ILLEGAL);
+        }
+        let front = new[0].unwrap_or(old & 15 | (old & 0x80) >> 3);
+        let back = new[1].unwrap_or(old >> 4 & 7);
+        self.color = front & 15 | (back & 7) << 4 | (front & 16) << 3;
+        self.con.set_color(self.color);
+        Ok(())
+    }
+
+    /// SCREEN mode, color, active page, visible page
+    fn screen_statement(&mut self) -> R<()> {
+        let new = self.params(4)?;
+        let pages = if self.screen.width == 40 { 8 } else { 4 };
+        if new.is_empty() || new[2] >= Some(pages) || new[3] >= Some(pages) {
+            return Err(ILLEGAL);
+        }
+        if new[0] > Some(0) {
+            return Err(LATER);
+        }
+        self.color = 7;
+        self.con.set_color(7);
+        // Another video mode, so everything is cleared.
+        let color = new[1].map_or(self.color_burst, |c| c != 0);
+        if color != self.color_burst {
+            self.color_burst = color;
+            self.pages = (0, 0);
+            self.con.set_width(self.screen.width);
+            self.screen.pos = 0;
+        }
+        let active = new[2].unwrap_or(self.pages.0);
+        // Without a visible page it is the active one.
+        let visible = new[3].or(new[2]).unwrap_or(self.pages.1);
+        if (active, visible) != self.pages {
+            self.pages = (active, visible);
+            self.con.set_pages(active, visible);
+        }
+        Ok(())
+    }
+
     /// LOCATE row, column, cursor, start, stop
     fn locate(&mut self) -> R<()> {
         // KEY ON keeps the last line for itself.
         let rows = if self.keys_on { 24 } else { 25 };
         let row = match self.optional()? {
             Some(n) if n == 0 || n > rows => return Err(ILLEGAL),
-            Some(n) => n.into(),
-            None => self.con.row(),
+            Some(n) => n,
+            None => self.con.row() as u8,
         };
         let col = match self.optional()? {
             Some(n) if n == 0 || n > self.screen.width => return Err(ILLEGAL),
@@ -1137,7 +1228,7 @@ impl Interp {
         if let Some(on) = cursor {
             self.con.show_cursor(on == 1);
         }
-        self.con.locate(row, col.into());
+        self.con.locate(row, col);
         self.screen.pos = col - 1;
         Ok(())
     }
@@ -1149,6 +1240,7 @@ impl Interp {
             b'(' => return Err(LATER),
             c @ (t::ON | t::OFF) => {
                 self.keys_on = c == t::ON;
+                self.con.set_keys(&self.keys, self.keys_on);
                 self.chrget();
                 return Ok(());
             }
@@ -1157,7 +1249,7 @@ impl Interp {
                     self.say(&format!("F{} ", n + 1));
                     let mut text = self.keys[n].clone();
                     for c in &mut text {
-                        if *c == 13 {
+                        if matches!(*c, 10 | 13) {
                             *c = 27;
                         }
                     }
@@ -1180,6 +1272,7 @@ impl Interp {
         self.mem.free_str(d);
         text.truncate(15);
         self.keys[n - 1] = text;
+        self.con.set_keys(&self.keys, self.keys_on);
         Ok(())
     }
 

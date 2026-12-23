@@ -1,6 +1,10 @@
 ; KEYS.COM: resident. Feeds KEYS.TXT to INT 16h callers as if typed.
+; A key typed as 0, FFh is not delivered: when the program has been idle for a moment, the text
+; screen is copied for DUMP.COM to write to SNAPS.BIN. INT 60h points to the copies.
 ; Waits a little after each Enter so the program runs before the next line arrives.
 org 100h
+%define SNAPWAIT 6
+%define MAXSNAPS 9
 jmp install
 old dd 0
 pos dw buf
@@ -40,11 +44,55 @@ handler:
   cmp ax,DELAY
   pop ax
   jb .none
+  cmp word [si],0FF00h
+  je .snap
   mov al,[si]
   or si,si
   pop si
   pop ds
   ret
+.snap:             ; the first time only start waiting
+  push ax
+  push cx
+  push di
+  push es
+  xor ax,ax
+  mov ds,ax
+  mov ax,[46Ch]
+  push cs
+  pop ds
+  xor byte [armed],1
+  jz .copy
+  mov [tick],ax
+  add word [tick],SNAPWAIT-DELAY
+  jmp .snapped
+.copy:
+  add word [pos],2
+  push cs
+  pop es
+  mov di,[snapat]
+  inc word [snaps]
+  push ds
+  xor ax,ax
+  mov ds,ax
+  mov al,[449h]
+  mov ah,[44Ah]
+  cld
+  stosw
+  mov ax,[450h]
+  stosw
+  mov ax,0B800h
+  mov ds,ax
+  xor si,si
+  mov cx,2000
+  rep movsw
+  pop ds
+  mov [snapat],di
+.snapped:
+  pop es
+  pop di
+  pop cx
+  pop ax
 .none:
   xor si,si
   pop si
@@ -116,6 +164,10 @@ handler:
 .r2:
   pop ds
   iret
+armed db 0
+snapat dw 0
+snaps dw 0         ; INT 60h points here: count, then the copies' address
+snapbuf dw 0
 buf:
 install:
   mov ax,3D00h
@@ -137,10 +189,16 @@ install:
   mov ax,2516h
   mov dx,handler
   int 21h
+  mov ax,2560h
+  mov dx,snaps
+  int 21h
   mov ax,bufx
   mov [pos],ax
   add ax,cx
   mov [end_],ax
+  mov [snapat],ax
+  mov [snapbuf],ax
+  add ax,MAXSNAPS*4004
   mov dx,ax
   add dx,15
   shr dx,4
