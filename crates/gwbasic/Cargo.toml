@@ -4,7 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = ["graphics"]
+# The window for SCREEN 1 and SCREEN 2.
+graphics = ["dep:gw-gfx"]
+
 [dependencies]
 gw-core = { path = "../gw-core" }
+gw-gfx = { path = "../gw-gfx", optional = true }
 gw-term = { path = "../gw-term" }
 libc = "0.2"

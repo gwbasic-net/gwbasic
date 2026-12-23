@@ -305,7 +305,7 @@ impl Interp {
                 Ok(Val::N(Num::Int(self.con.row() as i16)))
             }
             t::SCREEN => self.screen_function(),
-            t::POINT => Err(LATER),
+            t::POINT => self.point_function(),
             t::FN => self.fn_call(),
             _ => self.parens(),
         }
@@ -720,12 +720,9 @@ impl Interp {
         Ok(Val::N(n))
     }
 
-    /// PEEK of BASIC's own segment. Other segments read as zero until phase 6.
+    /// PEEK
     fn peek(&self, a: u16) -> u8 {
-        match self.segment {
-            None => self.mem.byte(a),
-            Some(_) => 0,
-        }
+        self.peek_at(self.segment, a)
     }
 
     /// CVI, CVS, CVD, MKI$, MKS$, MKD$ (DSKCOM.ASM).
@@ -770,6 +767,7 @@ impl Interp {
                 return Ok(Val::N(Num::Sng(n.to_s(&mut ev))));
             }
             0x93 => return self.play_function(),
+            0x9E => return self.pmap(),
             _ => return Err(LATER),
         };
         self.chrget();
@@ -919,7 +917,7 @@ impl Interp {
         self.expect(b'(')?;
         let row = self.getbyt()?;
         // Not the row with the function keys.
-        if !(1..=if self.keys_on { 24 } else { 25 }).contains(&row) {
+        if !self.rows().contains(&row) {
             return Err(ILLEGAL);
         }
         self.expect(b',')?;

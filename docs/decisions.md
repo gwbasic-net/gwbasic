@@ -59,6 +59,32 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 | 26 | Ctrl-C and Ctrl-Break are the same key. In 3.23 the keyboard interrupt sees them first, which DOSBox's typed keys do not reach, so Break in a running program follows the source and is not checked against 3.23 | `CNTCCN` |
 | 27 | After `COLOR 15,8` and similar, with a background of 8, the function keys in the last row are black on white. 3.23 shows them white on black | |
 
+| 28 | The cursor of the graphics modes is drawn by the window only. 3.23 puts it into the video memory, where a PEEK or POINT can see it | |
+| 29 | SCREEN 3 to 10 are an "Illegal function call", as on a CGA. 3.23 accepts 7 to 10 if the card has them | `SCREEN` |
+| 30 | A PAINT that never ends, possible with some tiles, can be stopped with Ctrl-C. 3.23 has to be reset | `PAINT` |
+| 31 | The characters of the graphics modes look like the PC's, but those above 127 can differ in some dots | |
+| 32 | After a VIEW with a color that is too high, which is an error but changes the VIEW, a few drawings differ from 3.23 | |
+
+## Graphics
+
+3.23 has the statements of ADVGRP.ASM and GENGRP.ASM, but the routines that draw were each computer maker's, and are not
+in the source. So these are measured:
+
+- Lines are clipped to the VIEW before they are drawn: x first, rounded half away from zero, then the
+  usual steps between the rounded ends. The source moves each end to the border by itself (`SCALXY`).
+- An arc ends at the point that is really at that angle. The source takes the angle's share of the points around the
+  circle (`CGTCNT`), a few degrees off. The line to the center is drawn once, not in each octant that has the end.
+- DRAW multiplies by the aspect 213/256 (SCREEN 2: 107/256, or 256/213 the other way) and carries the fractions left
+  by aspect and angle, but not those by S, from move to move, also to the next DRAW. `U;` moves 0 and `U` 1.
+  Numbers wrap at 65536. `M x,y` counts from the corner of the screen, even in a VIEW.
+- With VIEW SCREEN a WINDOW is spread over the whole screen, and the VIEW only cuts off.
+- VIEW leaves its border or fill color for the next DRAW.
+- PAINT with a tile: more than 64 bytes, none, or all equal to the background is an "Illegal function call". A start on
+  the screen but outside the VIEW paints nothing. Too many open ends are "Out of memory" as in the source.
+- COLOR in SCREEN 1 takes the palette as odd or even. SCREEN 1 starts with the bright one, and COLOR sets the dark.
+- CLS 0, 1 and 2 clear everything, the VIEW, and the text rows.
+- WIDTH 80 in SCREEN 1 goes to SCREEN 2, and WIDTH 40 in SCREEN 2 to SCREEN 1.
+
 ## How it was checked, all against 3.23
 
 - `compare_mbf.py`: 6,000 random operand pairs (seeds 1 to 6) through single and double `+ - * /`, SQR, EXP, LOG,
@@ -82,3 +108,8 @@ session. `GWBASIC.EXE` is Microsoft's and is not in this repo.
 - `compare_sound.py`: two programs of 299 and 209 notes, played by 3.23 and recorded from DOSBox's
   speaker. Every note agrees in pitch, length and order, except that the recording cut off the end
   of the last one.
+- `tests/graphics/*.bas` are drawn by both. `graphics.py` keeps what 3.23 wrote and the CRC-32 of its video memory, which
+  the port has to match. Most of them are random pictures. In 720 further ones, 710 are the same in every dot,
+  coordinate and error. The others are decision 32, half a dot of rounding in long DRAW strings, or a few dots
+  in one tile painted over another.
+- The window was opened in an X server, with keys typed into it. The macOS side of it is only compiled here.

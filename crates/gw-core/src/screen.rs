@@ -5,6 +5,8 @@
 //! Rows and columns count from 1 as in the source. A cursor behind the last column is legal:
 //! the next character wraps.
 
+use crate::canvas::Canvas;
+
 /// One character with its color attribute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cell {
@@ -59,6 +61,11 @@ pub struct Screen {
     /// LINLEN
     width: u8,
     cells: Vec<Cell>,
+    /// The picture in the graphics modes. All text is drawn into it.
+    pub canvas: Option<Canvas>,
+    /// WDTOP and WDBOT: the rows of VIEW PRINT.
+    top: u8,
+    bottom: u8,
     /// CSRX, CSRY
     col: u8,
     row: u8,
@@ -72,6 +79,8 @@ pub struct Screen {
     end_at: u8,
     /// F_INST
     pub insert: bool,
+    /// Waiting for a line. Only then the graphics modes have a cursor.
+    pub typing: bool,
     /// F_EDIT
     editing: bool,
     /// F_CRET: the last character was a carriage return.
@@ -95,6 +104,9 @@ impl Screen {
         Screen {
             width,
             cells: vec![blank; usize::from(width) * usize::from(ROWS)],
+            canvas: None,
+            top: 1,
+            bottom: BOTTOM,
             col: 1,
             row: 1,
             attr: 7,
@@ -103,6 +115,7 @@ impl Screen {
             marked: [false; 27],
             end_at: 1,
             insert: false,
+            typing: false,
             editing: false,
             after_cr: false,
             first: (0, 0),
@@ -131,6 +144,10 @@ impl Screen {
         &self.cells
     }
 
+    pub(crate) fn cells_mut(&mut self) -> &mut [Cell] {
+        &mut self.cells
+    }
+
     /// Exchange the text with another page of the same size.
     pub fn swap_cells(&mut self, page: &mut Vec<Cell>) {
         std::mem::swap(&mut self.cells, page);
@@ -142,11 +159,38 @@ impl Screen {
 
     /// SCROUT
     fn put(&mut self, row: u8, col: u8, ch: u8) {
+        let attr = self.attr;
+        self.put_cell(row, col, Cell { ch, attr });
+    }
+
+    fn put_cell(&mut self, row: u8, col: u8, cell: Cell) {
         let i = self.at(row, col);
-        self.cells[i] = Cell {
-            ch,
-            attr: self.attr,
-        };
+        self.cells[i] = cell;
+        if let Some(c) = &mut self.canvas {
+            c.character(u16::from(row) - 1, u16::from(col) - 1, cell.ch);
+        }
+    }
+
+    /// The character that the picture shows, or 0: the BIOS compares it with its own.
+    pub fn seen(&self, row: u8, col: u8) -> Cell {
+        match &self.canvas {
+            None => self.cell(row, col),
+            Some(c) => Cell {
+                ch: c.recognize(u16::from(row) - 1, u16::from(col) - 1),
+                attr: 0,
+            },
+        }
+    }
+
+    /// VIEW PRINT is not in use.
+    pub fn whole(&self) -> bool {
+        (self.top, self.bottom) == (1, BOTTOM)
+    }
+
+    /// VIEW PRINT: the cursor goes to the first of the rows.
+    pub fn set_rows(&mut self, top: u8, bottom: u8) {
+        (self.top, self.bottom) = (top, bottom);
+        (self.row, self.col) = (top, 1);
     }
 
     /// SCNLOC
@@ -164,24 +208,31 @@ impl Screen {
 
     /// CLS: the window, or with `all` the last row too.
     pub fn clear(&mut self, all: bool) {
-        let rows = usize::from(if all { ROWS } else { BOTTOM });
+        let last = if all && self.whole() {
+            ROWS
+        } else {
+            self.bottom
+        };
         let blank = self.blank();
-        self.cells[..rows * usize::from(self.width)].fill(blank);
+        let (a, b) = (self.at(self.top, 1), self.at(last, self.width));
+        self.cells[a..=b].fill(blank);
+        if let Some(c) = &mut self.canvas {
+            c.clear_rows(u16::from(self.top) - 1, (last + 1 - self.top).into());
+        }
         self.ends = [(0, End::Line); 27];
         self.marked = [false; 27];
-        (self.row, self.col) = (1, 1);
+        (self.row, self.col) = (self.top, 1);
     }
 
     /// Text in the last row, outside the window.
     pub fn status(&mut self, cells: impl IntoIterator<Item = Cell>) {
-        let start = self.at(ROWS, 1);
         let blank = Cell {
             ch: b' ',
             attr: self.attr,
         };
         let cells = cells.into_iter().chain(std::iter::repeat(blank));
-        for (c, new) in self.cells[start..].iter_mut().zip(cells) {
-            *c = new;
+        for (col, cell) in (1..=self.width).zip(cells) {
+            self.put_cell(ROWS, col, cell);
         }
     }
 
@@ -210,6 +261,9 @@ impl Screen {
         let (a, w) = (self.at(from, 1), usize::from(self.width));
         let b = self.at(to, 1);
         self.cells.copy_within(a..a + usize::from(n) * w, b);
+        if let Some(c) = &mut self.canvas {
+            c.copy_rows(u16::from(from) - 1, u16::from(to) - 1, n.into());
+        }
     }
 
     /// PLINIT: the row ends before `col`.
@@ -217,12 +271,18 @@ impl Screen {
         self.end(row);
         self.set_end(col - 1, End::Line);
         self.marked[usize::from(row)] = false;
-        let (a, b) = (self.at(row, col), self.at(row, self.width));
-        let blank = Cell {
-            ch: b' ',
-            attr: self.attr,
-        };
-        self.cells[a..=b].fill(blank);
+        for col in col..=self.width {
+            self.put(row, col, b' ');
+        }
+    }
+
+    /// Draw cells again that have moved.
+    fn redraw(&mut self, row: u8, from: u8, to: u8) {
+        if self.canvas.is_some() {
+            for col in from..=to.min(self.width) {
+                self.put_cell(row, col, self.cell(row, col));
+            }
+        }
     }
 
     /// TSTSCR: what points into the moved rows moves along.
@@ -235,7 +295,7 @@ impl Screen {
         shift(&mut self.row);
         shift(&mut self.first.0);
         shift(&mut self.last.0);
-        self.row = self.row.clamp(1, BOTTOM);
+        self.row = self.row.clamp(self.top, self.bottom);
     }
 
     /// SCRLU1: rows `top` to `bottom` move up by one.
@@ -257,16 +317,16 @@ impl Screen {
         self.ends[t] = (0, End::Line);
         self.marked.copy_within(t..b, t + 1);
         self.marked[t] = false;
-        let (col, end) = self.end_text(BOTTOM);
+        let (col, end) = self.end_text(self.bottom);
         self.set_end(col.saturating_sub(u8::from(end == End::Feed)), End::Line);
     }
 
     /// SCRLD0: open an empty row.
     fn scroll_down(&mut self, top: u8) {
-        if top < BOTTOM {
-            self.copy_rows(top, top + 1, BOTTOM - top);
-            self.follow(top + 1, BOTTOM - 1, 1);
-            self.ends_down(top, BOTTOM);
+        if top < self.bottom {
+            self.copy_rows(top, top + 1, self.bottom - top);
+            self.follow(top + 1, self.bottom - 1, 1);
+            self.ends_down(top, self.bottom);
         }
         self.clear_row(top, 1);
     }
@@ -275,10 +335,10 @@ impl Screen {
 
     /// CSRUP, CSRDWN
     fn above(&self, row: u8) -> Option<u8> {
-        (2..=BOTTOM).contains(&row).then(|| row - 1)
+        (self.top + 1..=self.bottom).contains(&row).then(|| row - 1)
     }
     fn below(&self, row: u8) -> Option<u8> {
-        (1..BOTTOM).contains(&row).then_some(row + 1)
+        (self.top..self.bottom).contains(&row).then_some(row + 1)
     }
 
     /// CSRADV
@@ -346,13 +406,13 @@ impl Screen {
     /// MKRMNL: see that there is a row after the logical line. Returns where `row` is then.
     fn open_row(&mut self, row: u8) -> Option<u8> {
         let mut r = row.min(ROWS);
-        while r < BOTTOM && self.end(r).1 != End::Line {
+        while r < self.bottom && self.end(r).1 != End::Line {
             r += 1;
         }
-        if r > BOTTOM {
+        if r > self.bottom {
             return None;
         }
-        if r < BOTTOM {
+        if r < self.bottom {
             if self.editing {
                 self.scroll_down(row + 1);
             }
@@ -368,7 +428,7 @@ impl Screen {
                 }
             }
         }
-        self.scroll_up(1, row.min(BOTTOM));
+        self.scroll_up(self.top, row.min(self.bottom));
         self.above(row)
     }
 
@@ -403,6 +463,7 @@ impl Screen {
             if end_col >= col {
                 let (a, b) = (self.at(row, col), self.at(row, end_col));
                 self.cells.copy_within(a..=b, a + 1);
+                self.redraw(row, col, end_col + 1);
                 new_end = end_col + 1;
             } else {
                 new_end = col;
@@ -452,8 +513,7 @@ impl Screen {
             let (end_col, end) = self.end(r);
             let lost = self.shift(r, c);
             if let Some(cell) = carry {
-                let i = self.at(r, 1);
-                self.cells[i] = cell;
+                self.put_cell(r, 1, cell);
             }
             if lost.is_none() {
                 break;
@@ -676,7 +736,7 @@ impl Screen {
             }
         }
         if col >= self.width {
-            if row >= BOTTOM {
+            if row >= self.bottom {
                 return (row, col);
             }
             (row, col) = (row + 1, 1);
@@ -806,13 +866,13 @@ impl Screen {
             return pos;
         }
         let r = row + 1;
-        while end != End::Line && r <= BOTTOM {
+        while end != End::Line && r <= self.bottom {
             end = self.end_text(r).1;
             if r == self.last.0 {
                 self.clear_row(r, 1);
                 break;
             }
-            self.scroll_up(r, BOTTOM);
+            self.scroll_up(r, self.bottom);
         }
         pos
     }
@@ -822,7 +882,7 @@ impl Screen {
         if pos.1 <= self.width {
             self.clear_row(pos.0, pos.1);
         }
-        for r in pos.0 + 1..=BOTTOM {
+        for r in pos.0 + 1..=self.bottom {
             self.clear_row(r, 1);
         }
         pos
@@ -903,6 +963,7 @@ impl Screen {
                 // CDELPH
                 let (a, b) = (self.at(r, c), self.at(r, limit));
                 self.cells.copy_within(a + 1..=b, a);
+                self.redraw(r, c, limit);
                 self.put(r, limit, b' ');
             }
             if answer_ends {
@@ -926,7 +987,7 @@ impl Screen {
                         if up != End::Line && up != End::Feed {
                             self.set_end(up_col, End::Line);
                         }
-                        self.scroll_up(r, BOTTOM);
+                        self.scroll_up(r, self.bottom);
                     }
                     return;
                 }
@@ -943,12 +1004,11 @@ impl Screen {
             if next_col == 0 {
                 self.end(r);
                 self.set_end(gap.saturating_sub(1), next_end);
-                self.scroll_up(r + 1, BOTTOM);
+                self.scroll_up(r + 1, self.bottom);
                 return;
             }
             let cell = self.cell(r + 1, 1);
-            let i = self.at(r, gap);
-            self.cells[i] = cell;
+            self.put_cell(r, gap, cell);
             if r + 1 == self.last.0 && self.last.1 <= 1 {
                 self.last = (r, gap);
             }
@@ -967,7 +1027,7 @@ impl Screen {
 
     fn append(&mut self, (mut row, _): Pos) -> Pos {
         let mut end = self.end(row);
-        while end.1 != End::Line && row < BOTTOM {
+        while end.1 != End::Line && row < self.bottom {
             row += 1;
             end = self.end(row);
         }
@@ -989,12 +1049,12 @@ impl Screen {
     fn line_feed(&mut self, (mut row, mut col): Pos) -> Pos {
         if self.after_cr {
             // LFED90
-            if row > BOTTOM {
-                self.scroll_up(1, BOTTOM);
-                return (BOTTOM, 1);
+            if row > self.bottom {
+                self.scroll_up(self.top, self.bottom);
+                return (self.bottom, 1);
             }
             let Some(r) = self.open_row(row) else {
-                return (row.min(BOTTOM), col);
+                return (row.min(self.bottom), col);
             };
             return (self.below(r).unwrap_or(r), 1);
         }
@@ -1012,13 +1072,12 @@ impl Screen {
             }
             row = r;
             self.clear_row(row, col);
-            if row == BOTTOM {
+            if row == self.bottom {
                 return (row, col);
             }
             self.end(row);
             self.set_end(col, End::Feed);
-            let i = self.at(row + 1, 1);
-            self.cells[i] = first;
+            self.put_cell(row + 1, 1, first);
             return (row + 1, 1);
         }
         // LFED30: a line feed at the end of the row
@@ -1029,7 +1088,7 @@ impl Screen {
         };
         if at > self.width {
             let Some(r) = self.wrap_feed(row) else {
-                return (row.min(BOTTOM), col);
+                return (row.min(self.bottom), col);
             };
             row = r;
             if end == End::Line {
@@ -1044,7 +1103,7 @@ impl Screen {
         } else {
             if end == End::Line {
                 let Some(r) = self.open_row(row) else {
-                    return (row.min(BOTTOM), col);
+                    return (row.min(self.bottom), col);
                 };
                 row = r;
             }
@@ -1093,7 +1152,7 @@ impl Screen {
 
     /// SCNRDL: the logical line at the cursor.
     pub fn read(&mut self, answer: bool) -> Vec<u8> {
-        let mut row = self.row.min(BOTTOM);
+        let mut row = self.row.min(self.bottom);
         while row != self.first.0 {
             match self.above(row) {
                 Some(up) if self.end(up).1 != End::Line => row = up,
@@ -1118,7 +1177,7 @@ impl Screen {
                     break;
                 }
             } else {
-                if end == End::Line || row >= BOTTOM {
+                if end == End::Line || row >= self.bottom {
                     break;
                 }
                 (row, col) = (row + 1, 1);

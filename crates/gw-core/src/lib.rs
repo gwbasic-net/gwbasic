@@ -1,11 +1,16 @@
+pub mod canvas;
+pub mod cp437;
 pub mod crunch;
 pub mod error;
 mod eval;
 mod files;
+mod font;
+mod graphics;
 pub mod interp;
 pub mod io;
 pub mod list;
 pub mod mbf;
+mod memory;
 mod play;
 mod print;
 pub mod program;

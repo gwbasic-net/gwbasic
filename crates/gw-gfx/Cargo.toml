@@ -1,0 +1,15 @@
+[package]
+name = "gw-gfx"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gw-core = { path = "../gw-core" }
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11"] }
+softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The versions winit has.
+objc2-app-kit = { version = "0.2", features = ["NSApplication", "NSResponder"] }
+objc2-foundation = { version = "0.2", features = ["NSThread"] }

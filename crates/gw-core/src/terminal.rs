@@ -1,6 +1,7 @@
 //! The full-screen console: the screen model, the editor's keys (SCNEDT.ASM) and the
 //! function keys (GIOKYB.ASM), on top of something that shows cells and delivers keys.
 
+use crate::canvas::Canvas;
 use crate::io::{Ask, Console, Typed};
 use crate::screen::{ctl, Cell, Screen};
 use std::collections::VecDeque;
@@ -138,6 +139,29 @@ impl<D: Display> Terminal<D> {
         self.screen.control(ctl::LINE_FEED);
     }
 
+    /// Pages nothing was written to yet.
+    fn fill_pages(&mut self) {
+        let blank = Screen::new(self.screen.width());
+        for p in &mut self.pages {
+            if p.is_empty() {
+                p.extend(blank.cells());
+            }
+        }
+    }
+
+    /// The page and the place in it of a byte at B800h.
+    fn video_cell(&self, offset: u16) -> (u8, usize) {
+        let page = if self.screen.width() == 40 {
+            0x800
+        } else {
+            0x1000
+        };
+        (
+            (offset % 0x4000 / page) as u8,
+            usize::from(offset % page / 2),
+        )
+    }
+
     /// KEYDSP: the function keys in the last row.
     fn show_keys(&mut self) {
         let mut row = Vec::new();
@@ -266,6 +290,7 @@ impl<D: Display> Console for Terminal<D> {
                 self.screen.control(ctl::RIGHT);
             }
         }
+        self.screen.typing = true;
         let done = loop {
             let Some(key) = self.wait_for_key() else {
                 break false;
@@ -283,6 +308,7 @@ impl<D: Display> Console for Terminal<D> {
                 _ => {}
             }
         };
+        self.screen.typing = false;
         let mut line = self.screen.read(answer);
         if !answer {
             while matches!(line.last(), Some(b' ' | 10 | 0)) {
@@ -371,13 +397,54 @@ impl<D: Display> Console for Terminal<D> {
         (self.active, self.visible) = (0, 0);
         self.show_keys();
     }
-    fn set_pages(&mut self, active: u8, visible: u8) {
-        let blank = Screen::new(self.screen.width());
-        for p in &mut self.pages {
-            if p.is_empty() {
-                p.extend(blank.cells());
-            }
+    fn video(&self, offset: u16) -> u8 {
+        if let Some(c) = &self.screen.canvas {
+            return c.peek(offset);
         }
+        let (page, cell) = self.video_cell(offset);
+        let cells = if page == self.active {
+            self.screen.cells()
+        } else {
+            &self.pages[usize::from(page)]
+        };
+        let cell = cells
+            .get(cell)
+            .copied()
+            .unwrap_or(Cell { ch: b' ', attr: 7 });
+        if offset % 2 == 0 {
+            cell.ch
+        } else {
+            cell.attr
+        }
+    }
+    fn set_video(&mut self, offset: u16, byte: u8) {
+        if let Some(c) = &mut self.screen.canvas {
+            return c.poke(offset, byte);
+        }
+        let (page, cell) = self.video_cell(offset);
+        self.fill_pages();
+        let cells = if page == self.active {
+            self.screen.cells_mut()
+        } else {
+            &mut self.pages[usize::from(page)][..]
+        };
+        if let Some(c) = cells.get_mut(cell) {
+            *(if offset % 2 == 0 {
+                &mut c.ch
+            } else {
+                &mut c.attr
+            }) = byte;
+        }
+    }
+    fn canvas(&mut self) -> Option<&mut Canvas> {
+        self.screen.canvas.as_mut()
+    }
+    fn set_graphics(&mut self, mode: u8) {
+        self.screen.canvas = (mode > 0).then(|| Canvas::new(mode));
+        self.show_keys();
+    }
+    fn set_pages(&mut self, active: u8, visible: u8) {
+        self.fill_pages();
         if active != self.active {
             self.screen
                 .swap_cells(&mut self.pages[usize::from(self.active)]);
@@ -385,6 +452,9 @@ impl<D: Display> Console for Terminal<D> {
         }
         (self.active, self.visible) = (active, visible);
         self.show_keys();
+    }
+    fn set_rows(&mut self, top: u8, bottom: u8) {
+        self.screen.set_rows(top, bottom);
     }
     fn locate(&mut self, row: u8, column: u8) {
         self.screen.locate(row, column);
@@ -396,7 +466,7 @@ impl<D: Display> Console for Terminal<D> {
         self.screen.attr = attr;
     }
     fn cell(&self, row: u8, column: u8) -> (u8, u8) {
-        let c = self.screen.cell(row, column);
+        let c = self.screen.seen(row, column);
         (c.ch, c.attr)
     }
     fn set_keys(&mut self, keys: &[Vec<u8>], on: bool) {

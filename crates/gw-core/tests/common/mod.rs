@@ -149,6 +149,12 @@ impl Display for Keys {
             s.col() - 1,
             s.row() - 1,
         ];
+        if let Some(c) = &s.canvas {
+            // The even rows of the upper half.
+            self.screen[0] = if c.bits == 2 { 5 } else { 6 };
+            self.screen.extend((0..4000).map(|a| c.peek(a)));
+            return;
+        }
         self.screen
             .extend(s.cells().iter().flat_map(|c| [c.ch, c.attr]));
         self.screen.resize(4004, 0);
@@ -186,6 +192,11 @@ impl Display for Keys {
 /// Type `keys` at the full-screen console. Returns the screens copied on the way: mode, width,
 /// cursor column and row from 0, then characters and attributes.
 pub fn screens(keys: &[u8]) -> Vec<Vec<u8>> {
+    full_screen(keys, Box::new(NoFiles))
+}
+
+/// The same with files.
+pub fn full_screen(keys: &[u8], fs: Box<dyn FileSystem>) -> Vec<Vec<u8>> {
     let copies = Rc::new(RefCell::new(Vec::new()));
     let con = Terminal::new(Keys {
         keys: keys.to_vec(),
@@ -194,7 +205,7 @@ pub fn screens(keys: &[u8]) -> Vec<Vec<u8>> {
         screen: Vec::new(),
         copies: copies.clone(),
     });
-    let mut basic = Interp::new(Box::new(con), Box::new(clock()), Box::new(NoFiles));
+    let mut basic = Interp::new(Box::new(con), Box::new(clock()), fs);
     basic.repl();
     copies.take()
 }

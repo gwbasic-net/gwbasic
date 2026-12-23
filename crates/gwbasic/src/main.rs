@@ -1,5 +1,6 @@
 //! gwbasic: interactive, `gwbasic prog.bas` to run a program and stay, `gwbasic -r
 //! prog.bas` to run it and leave.
+use gw_core::canvas::Canvas;
 use gw_core::interp::Interp;
 use gw_core::io::{Ask, Clock, Console, DateTime, Typed};
 use gw_core::terminal::Terminal;
@@ -22,6 +23,8 @@ struct Stdio {
     row: u16,
     column: u16,
     width: u16,
+    /// Nobody sees it, but programs can draw and ask for points.
+    canvas: Option<Canvas>,
 }
 
 impl Stdio {
@@ -31,6 +34,7 @@ impl Stdio {
             row: 1,
             column: 1,
             width: 80,
+            canvas: None,
         }
     }
     fn control(&self, sequence: &str) {
@@ -42,6 +46,20 @@ impl Stdio {
 }
 
 impl Console for Stdio {
+    fn canvas(&mut self) -> Option<&mut Canvas> {
+        self.canvas.as_mut()
+    }
+    fn set_graphics(&mut self, mode: u8) {
+        self.canvas = (mode > 0).then(|| Canvas::new(mode));
+    }
+    fn video(&self, offset: u16) -> u8 {
+        self.canvas.as_ref().map_or(0, |c| c.peek(offset))
+    }
+    fn set_video(&mut self, offset: u16, byte: u8) {
+        if let Some(c) = &mut self.canvas {
+            c.poke(offset, byte);
+        }
+    }
     fn write(&mut self, bytes: &[u8]) {
         for &b in bytes {
             self.column += u16::from(b >= 32);
@@ -97,6 +115,9 @@ impl Console for Stdio {
     fn clear(&mut self) {
         self.control("2J");
         self.locate(1, 1);
+        if let Some(c) = &mut self.canvas {
+            c.clear_rows(0, 25);
+        }
     }
     fn row(&self) -> u16 {
         self.row
@@ -161,17 +182,26 @@ impl Clock for System {
     }
 }
 
+/// What connects BASIC's thread with the graphics window.
+#[cfg(feature = "graphics")]
+type Window = gw_gfx::Connection;
+#[cfg(not(feature = "graphics"))]
+type Window = ();
+
 /// The full screen if there is a terminal to show it.
-fn console(keep: bool) -> Box<dyn Console> {
+#[allow(unused_variables)]
+fn console(keep: bool, window: Window) -> Box<dyn Console> {
     if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
         if let Ok(t) = Term::new(keep) {
+            #[cfg(feature = "graphics")]
+            let t = window.beside(t);
             return Box::new(Terminal::new(t));
         }
     }
     Box::new(Stdio::new())
 }
 
-fn start(run_only: bool, file: Option<String>) -> ExitCode {
+fn start(run_only: bool, file: Option<String>, window: Window) -> ExitCode {
     let here = std::env::current_dir().unwrap_or_else(|_| ".".into());
     // Before the screen is taken over, so that this message can be read.
     let data = match &file {
@@ -186,7 +216,7 @@ fn start(run_only: bool, file: Option<String>) -> ExitCode {
     };
     let clock = System { shift: 0 };
     let mut basic = Interp::new(
-        console(run_only),
+        console(run_only, window),
         Box::new(clock),
         Box::new(HostFs::new(here)),
     );
@@ -236,9 +266,21 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     }
+    #[cfg(feature = "graphics")]
+    let (host, window, guard) = gw_gfx::link();
+    #[cfg(not(feature = "graphics"))]
+    let window = ();
     // Formulas recurse as deep as CLEAR's stack size allows.
     let run = std::thread::Builder::new()
         .stack_size(64 << 20)
-        .spawn(move || start(run_only, file));
-    run.expect("a thread").join().unwrap_or(ExitCode::from(101))
+        .spawn(move || {
+            #[cfg(feature = "graphics")]
+            let _guard = guard;
+            start(run_only, file, window)
+        })
+        .expect("a thread");
+    // Windows belong to the main thread.
+    #[cfg(feature = "graphics")]
+    host.serve();
+    run.join().unwrap_or(ExitCode::from(101))
 }

@@ -99,9 +99,7 @@ impl Interp {
                 let a = self.getadr()?;
                 self.expect(b',')?;
                 let v = self.getbyt()?;
-                if self.segment.is_none() {
-                    self.mem.bytes[a as usize] = v;
-                }
+                self.poke(self.segment, a, v);
                 Ok(())
             }
             t::CONT => self.cont(),
@@ -168,6 +166,10 @@ impl Interp {
             t::LOAD => self.load_statement(false),
             t::MERGE => self.merge(),
             t::SAVE => self.save(),
+            t::LINE => self.line(),
+            t::PSET | t::PRESET => self.pset(c == t::PRESET),
+            t::BSAVE => self.bsave(),
+            t::BLOAD => self.bload(),
             t::WAIT | t::OUT | t::LINE..=t::LOCATE => Err(LATER),
             _ => Err(SYNTAX),
         }
@@ -187,6 +189,14 @@ impl Interp {
             0x85 | 0x86 => self.lset(s == 0x86),
             0x87 => self.kill(),
             0x88 | 0x89 if !matches!(self.cur(), b'(' | b'@') => self.get_put(s == 0x88),
+            0x88 | 0x89 => self.get_put_graphics(s == 0x88),
+            0x8F => self.paint(),
+            0x91 => self.circle(),
+            0x92 => self.draw(),
+            0x9C if self.accept(t::PRINT) => self.view_print(),
+            0x9C => self.view(),
+            0x9D => self.window(),
+            0x9F => self.palette(),
             0x8A => {
                 self.close_all();
                 Ok(())
@@ -1096,8 +1106,11 @@ impl Interp {
         if n != 40 && n != 80 {
             return Err(ILLEGAL);
         }
-        if n != self.screen.width {
+        if n != self.screen.width && self.graphics.mode != 0 {
+            self.start_graphics(if n == 40 { 1 } else { 2 });
+        } else if n != self.screen.width {
             self.pages = (0, 0);
+            self.text_rows = None;
             self.con.set_width(n);
             self.screen.width = n;
             self.screen.pos = 0;
@@ -1118,7 +1131,7 @@ impl Interp {
     }
 
     /// GTPRMS: a list of bytes, of which some may be left out.
-    fn params(&mut self, most: usize) -> R<Vec<Option<u8>>> {
+    pub(crate) fn params(&mut self, most: usize) -> R<Vec<Option<u8>>> {
         let mut list = Vec::new();
         if self.end() {
             return Ok(list);
@@ -1147,11 +1160,18 @@ impl Interp {
 
     /// CLS, with 0 for everything, 1 for the graphics and 2 for the text window.
     fn cls(&mut self) -> R<()> {
-        match self.params(1)?.first() {
-            Some(Some(3..)) => return Err(ILLEGAL),
+        let what = self.params(1)?.first().copied().flatten();
+        if what > Some(2) {
+            return Err(ILLEGAL);
+        }
+        if self.graphics.mode != 0 {
+            self.clear_graphics(what);
+            self.center_graphics();
+            return Ok(());
+        }
+        if what == Some(1) {
             // There are no graphics.
-            Some(Some(1)) => return Ok(()),
-            _ => {}
+            return Ok(());
         }
         self.con.clear();
         self.screen.pos = 0;
@@ -1160,6 +1180,9 @@ impl Interp {
 
     /// COLOR foreground, background, border, for text.
     fn color(&mut self) -> R<()> {
+        if self.graphics.mode != 0 {
+            return self.graphics_color();
+        }
         let old = self.color;
         let new = self.params(3)?;
         if new.is_empty() || new[0] > Some(31) || new[1] > Some(15) || new[2] > Some(15) {
@@ -1172,6 +1195,21 @@ impl Interp {
         Ok(())
     }
 
+    /// SETMOD: 40 columns in SCREEN 1, 80 in SCREEN 2, and the same as before in SCREEN 0.
+    fn start_graphics(&mut self, mode: u8) {
+        match mode {
+            1 => self.screen.width = 40,
+            2 => self.screen.width = 80,
+            _ => {}
+        }
+        self.text_rows = None;
+        self.con.set_width(self.screen.width);
+        self.con.set_graphics(mode);
+        self.pages = (0, 0);
+        self.screen.pos = 0;
+        self.set_graphics_mode(mode);
+    }
+
     /// SCREEN mode, color, active page, visible page
     fn screen_statement(&mut self) -> R<()> {
         let new = self.params(4)?;
@@ -1180,7 +1218,21 @@ impl Interp {
             return Err(ILLEGAL);
         }
         if new[0] > Some(0) {
-            return Err(LATER);
+            // 7 to 10 need more than a CGA.
+            let mode = new[0].unwrap_or(0);
+            if mode > 2 || new[2..].iter().any(|p| *p > Some(0)) {
+                return Err(ILLEGAL);
+            }
+            if mode != self.graphics.mode {
+                self.start_graphics(mode);
+            }
+            return Ok(());
+        }
+        if self.graphics.mode != 0 {
+            if new[0].is_none() {
+                return Ok(());
+            }
+            self.start_graphics(0);
         }
         self.color = 7;
         self.con.set_color(7);
@@ -1189,6 +1241,7 @@ impl Interp {
         if color != self.color_burst {
             self.color_burst = color;
             self.pages = (0, 0);
+            self.text_rows = None;
             self.con.set_width(self.screen.width);
             self.screen.pos = 0;
         }
@@ -1202,12 +1255,38 @@ impl Interp {
         Ok(())
     }
 
+    /// The rows LOCATE and SCREEN can use. KEY ON and VIEW PRINT leave the last one out.
+    pub(crate) fn rows(&self) -> std::ops::RangeInclusive<u8> {
+        match self.text_rows {
+            Some((top, bottom)) => top..=bottom,
+            None => 1..=if self.keys_on { 24 } else { 25 },
+        }
+    }
+
+    /// VIEW PRINT [top TO bottom]. Not in the 1983 source.
+    fn view_print(&mut self) -> R<()> {
+        let mut rows = None;
+        if !self.end() {
+            let top = self.getbyt()?;
+            self.expect(t::TO)?;
+            let bottom = self.getbyt()?;
+            if top == 0 || top > bottom || bottom > 24 {
+                return Err(ILLEGAL);
+            }
+            rows = Some((top, bottom));
+        }
+        self.text_rows = rows;
+        let (top, bottom) = self.text_rows.unwrap_or((1, 24));
+        self.con.set_rows(top, bottom);
+        self.screen.pos = 0;
+        Ok(())
+    }
+
     /// LOCATE row, column, cursor, start, stop
     fn locate(&mut self) -> R<()> {
-        // KEY ON keeps the last line for itself.
-        let rows = if self.keys_on { 24 } else { 25 };
+        let rows = self.rows();
         let row = match self.optional()? {
-            Some(n) if n == 0 || n > rows => return Err(ILLEGAL),
+            Some(n) if !rows.contains(&n) => return Err(ILLEGAL),
             Some(n) => n,
             None => self.con.row() as u8,
         };

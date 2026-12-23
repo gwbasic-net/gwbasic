@@ -50,14 +50,14 @@ impl Music {
 }
 
 /// A macro string being read.
-struct Macro {
+pub(crate) struct Macro {
     text: Vec<u8>,
-    at: usize,
+    pub(crate) at: usize,
 }
 
 impl Macro {
     /// FETCHR: next character, without blanks, in upper case.
-    fn next(&mut self) -> Option<u8> {
+    pub(crate) fn next(&mut self) -> Option<u8> {
         loop {
             let c = *self.text.get(self.at)?;
             self.at += 1;
@@ -66,8 +66,11 @@ impl Macro {
             }
         }
     }
+    pub(crate) fn left(&self) -> usize {
+        self.text.len() - self.at
+    }
     /// FETCHZ
-    fn need(&mut self) -> R<u8> {
+    pub(crate) fn need(&mut self) -> R<u8> {
         self.next().ok_or(ILLEGAL)
     }
     /// VALSC2: digits, starting with `c`. A semicolon behind them is used up.
@@ -82,10 +85,8 @@ impl Macro {
                 self.at -= 1;
                 break;
             }
-            let next = n
-                .checked_mul(10)
-                .and_then(|n| n.checked_add((d - b'0').into()));
-            n = next.ok_or(ILLEGAL)?;
+            // The source has an error for numbers above 65535. 3.23 goes on with the low 16 bits.
+            n = n.wrapping_mul(10).wrapping_add((d - b'0').into());
             c = self.next();
         }
         Ok(n)
@@ -175,10 +176,18 @@ impl Interp {
 
     /// PLAYS
     pub(crate) fn play(&mut self) -> R<()> {
+        self.macro_statement(Self::play_command)
+    }
+
+    /// The statement's string, given to `command` one letter at a time.
+    pub(crate) fn macro_statement(
+        &mut self,
+        command: impl FnMut(&mut Self, u8, &mut Macro) -> R<()>,
+    ) -> R<()> {
         let v = self.formula()?;
         let text = self.macro_text(v)?;
         let (tp, stack) = (self.tp, self.fn_stack);
-        let result = self.play_all(text);
+        let result = self.macro_commands(text, command);
         self.tp = tp;
         self.fn_stack = stack;
         result
@@ -192,7 +201,11 @@ impl Interp {
     }
 
     /// MACLNG: the string, and those that X calls.
-    fn play_all(&mut self, first: Macro) -> R<()> {
+    fn macro_commands(
+        &mut self,
+        first: Macro,
+        mut command: impl FnMut(&mut Self, u8, &mut Macro) -> R<()>,
+    ) -> R<()> {
         let mut stack = vec![first];
         while let Some(m) = stack.last_mut() {
             let Some(c) = m.next() else {
@@ -207,7 +220,7 @@ impl Interp {
                 let called = self.macro_text(v)?;
                 stack.push(called);
             } else {
-                self.play_command(c, m)?;
+                command(self, c, m)?;
             }
         }
         Ok(())
@@ -243,7 +256,7 @@ impl Interp {
     }
 
     /// VALSC3: a number, or "=variable;".
-    fn macro_number(&mut self, c: u8, m: &mut Macro) -> R<u16> {
+    pub(crate) fn macro_number(&mut self, c: u8, m: &mut Macro) -> R<u16> {
         match c {
             b'=' => {
                 let v = self.macro_var(m)?;

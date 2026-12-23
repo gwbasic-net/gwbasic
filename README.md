@@ -20,7 +20,10 @@ pages, SCREEN(row, column), KEY and the function keys, INKEY$, CSRLIN and POS.
 
 PLAY, SOUND, BEEP and PLAY(n), with sound on macOS. Elsewhere the music only takes its time.
 
-Not there yet: graphics, events (ON PLAY, ON TIMER, KEY(n)), BSAVE and BLOAD. These stop with
+Graphics (phase 4): SCREEN 1 and 2 with PSET, PRESET, LINE, CIRCLE, PAINT (with tiles), DRAW, GET, PUT, VIEW, WINDOW, POINT,
+PMAP, PALETTE and COLOR, in a window of their own. BSAVE, BLOAD, PEEK and POKE reach the screen's memory.
+
+Not there yet: events (ON PLAY, ON TIMER, KEY(n)) and the hardware statements. These stop with
 "Advanced Feature". At most three files can be open and
 records are at most 128 bytes, as in GW-BASIC started without /F and /S.
 
@@ -48,11 +51,20 @@ any line with the cursor keys, change it, and press Enter.
 macOS keeps some of these for itself. On a MacBook hold fn for F1 to F10. In Terminal, switch on "Use Option as Meta
 key" in the profile's keyboard settings for the Alt keys. SYSTEM leaves gwbasic.
 
+## Graphics
+
+SCREEN 1 and SCREEN 2 open a window. The keys you type there go to the program, and so do those typed in the terminal.
+SCREEN 0 closes it. Closing it yourself is the same as Ctrl-C. A program run with `-r` takes the window with it when it ends, so let it
+wait for a key: `A$=INPUT$(1)`.
+
+`cargo build --release --no-default-features` leaves the window out. Then, and over ssh, the terminal shows the text only,
+but programs run and can still save their pictures with BSAVE.
+
 If the input or output is a pipe or a file, gwbasic reads and writes plain lines instead.
 
 ## Tests
 
-`cargo test` needs nothing else. `tests/sessions`, `tests/files` and `tests/screens` hold what the real 3.23 showed and wrote for the
-same input; `tools/oracle/record.sh` and `screens.py` record it again, given DOSBox and your own copy of GWBASIC.EXE.
+`cargo test` needs nothing else. `tests/sessions`, `tests/files`, `tests/screens` and `tests/graphics` hold what the real 3.23 showed and wrote for the
+same input; `tools/oracle/record.sh`, `screens.py` and `graphics.py` record it again, given DOSBox and your own copy of GWBASIC.EXE.
 
 See `docs/decisions.md` for where the port, the source and 3.23 disagree.

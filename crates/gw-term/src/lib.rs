@@ -1,7 +1,5 @@
 //! The text screen in a terminal window, and the terminal's keys as those of a PC.
 
-mod cp437;
-
 use crossterm::cursor::{Hide, MoveTo, Show};
 use crossterm::event::{
     self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent, KeyEventKind,
@@ -14,6 +12,7 @@ use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen,
 };
 use crossterm::{execute, queue};
+use gw_core::cp437;
 use gw_core::screen::{Cell, Screen, ROWS};
 use gw_core::terminal::{Display, Key};
 use std::collections::VecDeque;

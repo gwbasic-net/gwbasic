@@ -5,6 +5,7 @@
 use crate::crunch::{crunch, linget};
 use crate::error::BasicError;
 use crate::files::Open;
+use crate::graphics::Graphics;
 use crate::io::{Ask, Clock, Console, FileSystem, Silent, Sound, Typed};
 use crate::list::{list, token_len};
 use crate::mbf::{Ev, Event, MathError, Num, Rnd};
@@ -180,6 +181,9 @@ pub struct Interp {
     /// The attribute COLOR has set.
     pub(crate) color: u8,
     /// The color switch of SCREEN.
+    pub(crate) graphics: Graphics,
+    /// VIEW PRINT
+    pub(crate) text_rows: Option<(u8, u8)>,
     pub(crate) color_burst: bool,
     /// Active and visible page.
     pub(crate) pages: (u8, u8),
@@ -247,6 +251,8 @@ impl Interp {
             keys: KEYS.map(|k| k.to_vec()),
             keys_on: true,
             color: 7,
+            graphics: Graphics::default(),
+            text_rows: None,
             color_burst: true,
             pages: (0, 0),
             edit: None,
@@ -379,6 +385,7 @@ impl Interp {
         }
         self.output = Out::Screen;
         self.reset_music();
+        self.reset_graphics();
     }
 
     // ---- errors ----

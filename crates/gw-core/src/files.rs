@@ -836,7 +836,7 @@ impl Interp {
     // ---- programs ----
 
     /// PRGFIL and NAMBAS: a program's file name, with BAS unless it has an extension.
-    fn program_name(&mut self) -> R<String> {
+    pub(crate) fn program_name(&mut self) -> R<String> {
         let name = self.file_name()?;
         let last = name.rfind(['\\', '/']).map_or(0, |i| i + 1);
         let device = name.ends_with(':');
@@ -849,7 +849,11 @@ impl Interp {
 
     fn read_program(&mut self) -> R<Vec<u8>> {
         let name = self.program_name()?;
-        let Target::Disk(name) = self.named(&name, Access::Read)? else {
+        self.read_file(&name)
+    }
+
+    pub(crate) fn read_file(&mut self, name: &str) -> R<Vec<u8>> {
+        let Target::Disk(name) = self.named(name, Access::Read)? else {
             return Err(BAD_MODE);
         };
         let mut f = self.fs.open(&name, Access::Read)?;
@@ -860,7 +864,7 @@ impl Interp {
     }
 
     /// Text for SAVE and LIST to a file or device.
-    fn write_to(&mut self, name: &str, data: &[u8]) -> R<()> {
+    pub(crate) fn write_to(&mut self, name: &str, data: &[u8]) -> R<()> {
         match self.named(name, Access::Create)? {
             Target::Disk(name) => {
                 self.check_closed(&self.fs.key(&name))?;

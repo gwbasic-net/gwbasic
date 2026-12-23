@@ -1,5 +1,7 @@
 //! What the interpreter needs from its host. The core does no I/O itself.
 
+use crate::canvas::Canvas;
+
 /// Answer to a request for a line of input.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Typed {
@@ -65,8 +67,21 @@ pub trait Console {
     fn cell(&self, _row: u8, _column: u8) -> (u8, u8) {
         (b' ', 7)
     }
+    /// A byte of the display adapter's memory at B800h, 16K long.
+    fn video(&self, _offset: u16) -> u8 {
+        0
+    }
+    fn set_video(&mut self, _offset: u16, _byte: u8) {}
+    /// The picture, in the graphics modes.
+    fn canvas(&mut self) -> Option<&mut Canvas> {
+        None
+    }
+    /// SCREEN 1 or 2, which clears it. 0 is text.
+    fn set_graphics(&mut self, _mode: u8) {}
     /// What the function keys type, and if the last row shows it.
     fn set_keys(&mut self, _keys: &[Vec<u8>], _on: bool) {}
+    /// VIEW PRINT: the rows text scrolls in. The cursor goes to the first.
+    fn set_rows(&mut self, _top: u8, _bottom: u8) {}
     /// Move the cursor; row and column count from 1.
     fn locate(&mut self, _row: u8, _column: u8) {}
     fn show_cursor(&mut self, _on: bool) {}
