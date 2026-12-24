@@ -191,6 +191,7 @@ impl Interp {
 
     /// BSAVE file, offset, length
     pub(crate) fn bsave(&mut self) -> R<()> {
+        self.unprotected_direct()?;
         let name = self.program_name()?;
         self.expect(b',')?;
         let offset = self.getadr()?;
@@ -213,6 +214,7 @@ impl Interp {
 
     /// BLOAD file [, offset]: to where it came from, or to DEF SEG's segment.
     pub(crate) fn bload(&mut self) -> R<()> {
+        self.unprotected_direct()?;
         let name = self.program_name()?;
         let mut to = None;
         if !self.end() {

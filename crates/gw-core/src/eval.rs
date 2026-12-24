@@ -683,6 +683,7 @@ impl Interp {
             }
             0x97 => {
                 let a = self.address(v)?;
+                self.unprotected_direct()?;
                 Num::Int(self.peek(a).into())
             }
             0x98 => {

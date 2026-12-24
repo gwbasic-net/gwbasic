@@ -112,6 +112,7 @@ impl Interp {
             t::DEF => self.def(),
             t::POKE => {
                 let a = self.getadr()?;
+                self.unprotected_direct()?;
                 self.expect(b',')?;
                 let v = self.getbyt()?;
                 self.poke(self.segment, a, v);
@@ -130,10 +131,14 @@ impl Interp {
                 if !self.end() {
                     return Err(ILLEGAL);
                 }
-                self.unprotected()?;
                 self.dot = n;
                 if !matches!(self.mem.find(n), Find::Found(..)) {
                     return Err(BasicError::UNDEFINED_LINE.into());
+                }
+                if self.protected {
+                    // The number is out before BUFLIN refuses the rest.
+                    self.say(&format!("{n} "));
+                    return Err(ILLEGAL);
                 }
                 self.edit = Some((n, 0));
                 Err(Stop::Main)
@@ -152,7 +157,6 @@ impl Interp {
                 if !self.end() {
                     return Err(SYNTAX);
                 }
-                self.unprotected()?;
                 self.mem.delete(first, last)?;
                 self.clearc();
                 Err(Stop::Ready)

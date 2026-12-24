@@ -1076,6 +1076,14 @@ impl Interp {
         Ok(())
     }
 
+    /// PRODIR: what a protected program may do, but not the user in direct mode.
+    pub(crate) fn unprotected_direct(&self) -> R<()> {
+        if self.curlin == DIRECT {
+            self.unprotected()?;
+        }
+        Ok(())
+    }
+
     /// Replace the program by the contents of a file.
     pub fn load_program(&mut self, data: &[u8]) -> Result<(), BasicError> {
         self.mem.scratch();

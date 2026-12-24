@@ -179,10 +179,11 @@ impl Memory {
         if start + code.len() + 2 > self.memsiz as usize {
             return Err(BasicError::OUT_OF_MEMORY);
         }
+        // LINKER goes on until it finds a zero link, whatever the length of the file. So a file with
+        // nothing but FFh and a Ctrl-Z brings back the program that was there: the Ctrl-Z makes its
+        // first link nonzero again, and it is no longer protected.
         self.bytes[start..start + code.len()].copy_from_slice(code);
-        // A file that was cut off ends here at the latest.
-        let end = start + code.len();
-        self.bytes[end..end + 40].fill(0);
+        let end = usize::from(self.memsiz) - 2;
         let mut a = start;
         while a + 4 < end && self.word(a as u16) != 0 {
             let mut p = a + 4;
@@ -197,7 +198,10 @@ impl Memory {
             self.set_word(a as u16, next as u16);
             a = next;
         }
-        self.bytes[a..a + 2].fill(0);
+        if a + 4 >= end {
+            self.scratch();
+            return Err(BasicError::OUT_OF_MEMORY);
+        }
         // 3.23 counts the byte behind the program too, the Ctrl-Z. SAVE writes it again.
         self.vartab = a as u16 + 3;
         self.clear_vars();

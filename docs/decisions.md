@@ -153,6 +153,9 @@ SCREEN 7, 8 and 9 came with the EGA, after the source. Measured on 3.23:
   limit was measured this way too, with nested parentheses.
 - `tests/files/*.in` are recorded the same way, with the files 3.23 left behind in `NAME.d`. The
   port has to write the same bytes, protected (`SAVE ,P`) files included.
+- `tests/files/protect.in`: what a protected program refuses. As in 3.23, loading a file that holds only FFh and a
+  Ctrl-Z makes the program in memory listable again: `OPEN "O",1,"UN.BAS":PRINT#1,CHR$(255);:CLOSE`, then `LOAD` the
+  program and `LOAD "UN"`. PRODIR's checks (POKE, PEEK, CALL, USR, BSAVE and BLOAD in direct mode) come from there too.
 - 1,500 damaged program files were loaded, listed, saved, renumbered and run. None crashed the port.
 - `tests/screens/*.keys` are typed at the full screen by `tools/oracle/screens.py`. The port has to show the same
   characters, colors and cursor.

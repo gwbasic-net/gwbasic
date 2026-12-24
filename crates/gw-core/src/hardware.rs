@@ -72,6 +72,7 @@ impl Interp {
 
     /// CALL variable [(variable, ...)]
     pub(crate) fn call(&mut self) -> R<()> {
+        self.unprotected_direct()?;
         if !self.cur().is_ascii_uppercase() {
             return Err(SYNTAX);
         }
@@ -99,6 +100,7 @@ impl Interp {
 
     /// USR[n](x)
     pub(crate) fn usr(&mut self) -> R<Val> {
+        self.unprotected_direct()?;
         self.usr_number();
         self.parens()?;
         Err(self.needs_pc("USR"))

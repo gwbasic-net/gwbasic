@@ -1,0 +1,134 @@
+Ok
+10 PRINT "HELLO"
+20 A=5:POKE 30000,7:DEF SEG=0
+30 PRINT A*2;PEEK(1047):DEF SEG:PRINT PEEK(30000)
+40 REM the end
+SAVE "PROT",P
+Ok
+LIST 10
+10 PRINT "HELLO"
+Ok
+LOAD "PROT"
+Ok
+LIST
+Illegal function call
+Ok
+LLIST
+Illegal function call
+Ok
+LIST ,"L.TXT"
+Illegal function call
+Ok
+POKE 30000,1
+Illegal function call
+Ok
+POKE 30000
+Illegal function call
+Ok
+PRINT PEEK(30000)
+Illegal function call
+Ok
+PRINT "a";PEEK("x")
+a
+Type mismatch
+Ok
+BSAVE "UN2",30000,1
+Illegal function call
+Ok
+BLOAD "NOPE"
+Illegal function call
+Ok
+BLOAD
+Illegal function call
+Ok
+PRINT VARPTR(A)
+Illegal function call
+Ok
+A=1:PRINT VARPTR(A)>0
+-1 
+Ok
+X=0:CALL X
+Illegal function call
+Ok
+50 END
+Illegal function call
+Ok
+50
+Illegal function call
+Ok
+DELETE 10
+Ok
+EDIT 10
+Undefined line number
+Ok
+EDIT 20
+20 
+Illegal function call
+Ok
+SAVE "PLAIN"
+Illegal function call
+Ok
+SAVE "PLAIN2",A
+Illegal function call
+Ok
+SAVE "PROT2",P
+Ok
+RENUM 100
+Ok
+RUN
+ 10  0 
+ 7 
+Ok
+MERGE "PLAIN"
+Ok
+OPEN "O",1,"UN.BAS":PRINT#1,CHR$(255);:CLOSE
+Ok
+LOAD "UN"
+Ok
+LIST
+100 A=5:POKE 30000,7:DEF SEG=0
+110 PRINT A*2;PEEK(1047):DEF SEG:PRINT PEEK(30000)
+120 REM the end
+Ok
+RUN
+ 10  0 
+ 7 
+Ok
+SAVE "FREE"
+Ok
+SAVE "FREEA",A
+Ok
+50 PRINT "more"
+LIST
+50 PRINT "more"
+100 A=5:POKE 30000,7:DEF SEG=0
+110 PRINT A*2;PEEK(1047):DEF SEG:PRINT PEEK(30000)
+120 REM the end
+Ok
+RUN
+more
+ 10  0 
+ 7 
+Ok
+LOAD "PROT"
+Ok
+NEW
+Ok
+LIST
+Ok
+LOAD "UN"
+Ok
+LIST
+10 PRINT "HELLO"
+20 A=5:POKE 30000,7:DEF SEG=0
+30 PRINT A*2;PEEK(1047):DEF SEG:PRINT PEEK(30000)
+40 REM the end
+Ok
+LOAD "PROT"
+Ok
+NEW
+Ok
+10 PRINT 1
+LIST
+10 PRINT 1
+Ok

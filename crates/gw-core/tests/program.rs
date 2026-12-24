@@ -134,3 +134,22 @@ fn random_edits_keep_the_chain_sound() {
         assert_eq!(got, model.clone().into_iter().collect::<Vec<_>>());
     }
 }
+
+/// Whatever is in memory behind a file that was cut off, loading it ends.
+#[test]
+fn cut_off_files() {
+    let mut memory = Memory::new();
+    let mut seed = 1u32;
+    for round in 0..300 {
+        let from = usize::from(TXTTAB);
+        // Every third round has no zero anywhere.
+        for b in &mut memory.bytes[from..] {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            *b = (seed >> 16) as u8 | u8::from(round % 3 == 0);
+        }
+        let loaded = memory.load_binary(&[0x1A]);
+        assert!(loaded.is_ok() || memory.is_empty());
+        assert!(round % 3 != 0 || loaded.is_err());
+        assert!(memory.lines().count() < 20_000);
+    }
+}
