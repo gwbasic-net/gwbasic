@@ -106,14 +106,14 @@ function fileRow([name, data]) {
   return row;
 }
 
-/** A name that is not taken by another file, if the file's own had to be cut. */
-function freeName(file, data) {
+/** A name that is not taken by another file, if the file's own had to be cut or it must `never` take another's place. */
+function freeName(file, data, never = false) {
   const name = dosName(file);
   const same = (n) => {
     const old = disk.get('\\' + n);
     return old === undefined || (old && latin(old) === latin(data));
   };
-  if (name === file.toUpperCase() || same(name)) return name;
+  if ((name === file.toUpperCase() && !never) || same(name)) return name;
   const [stem, ext] = name.split('.');
   for (let n = 1; ; n++) {
     const other = `${stem.slice(0, 7 - String(n).length)}~${n}${ext ? '.' + ext : ''}`;
@@ -189,6 +189,25 @@ keys.addEventListener('copy', (e) => {
   e.preventDefault();
   e.clipboardData.setData('text/plain', engine.text());
 });
+
+/** For a site that shows this page in a frame of its own. */
+let begun;
+window.gwbasic = {
+  ready: new Promise((done) => (begun = done)),
+  /** Stops what runs and types this at the prompt. */
+  type(text) {
+    sound.allow();
+    type(text);
+  },
+  /** Puts a program on drive C: and runs it. A file there that is not the same keeps its name. */
+  run(file, data) {
+    const name = freeName(file, data, true);
+    if (!engine.put('\\' + name, data, 0)) return void status(`${name} does not fit on drive C:.`);
+    engine.x.save();
+    this.type(`RUN"${name}"\r`);
+  },
+  stop: () => press([BREAK, 0]),
+};
 
 // ---- sound ----
 
@@ -359,6 +378,7 @@ async function start() {
   }
   engine.x.save();
   keys.focus();
+  begun();
   let end = 'BASIC has ended.';
   try {
     await engine.run();
