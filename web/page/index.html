@@ -30,10 +30,21 @@
     <p>Kept in this browser. SAVE and OPEN write here.</p>
     <ul></ul>
     <button id="add">Add from this computer</button>
+    <button id="open-web">Open from the web</button>
     <input id="pick" type="file" multiple hidden>
   </aside>
 </main>
 <p id="status" role="status"></p>
+<dialog id="web">
+  <form>
+    <h2 id="web-title">Open from the web</h2>
+    <p>The address of a .BAS file, or of a .ZIP file with programs in it. Links to files on GitHub work, and many other
+      sites do not allow it.</p>
+    <input name="address" aria-labelledby="web-title" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://" required>
+    <p role="alert"></p>
+    <button>Open</button> <button type="button">Cancel</button>
+  </form>
+</dialog>
 <dialog id="help">
   <h2 tabindex="-1" autofocus>How to use it</h2>
   <p>Type BASIC as on the PC. Move to any line on the screen with the arrow keys, change it, and press Enter.</p>
@@ -45,7 +56,7 @@
     <dt>Cmd-V, or Ctrl-V</dt><dd>pastes a program or an answer</dd>
   </dl>
   <h3>Files</h3>
-  <p>Drop files on the page, or use Files. Names are cut to 8 letters and 3. A program that you have not SAVEd is
+  <p>Drop files on the page, also .ZIP files, or use Files. Names are cut to 8 letters and 3. A program that you have not SAVEd is
     gone when you close or reload the page, and clearing the browser's data deletes drive C:. Use Download for what you
     want to keep.</p>
   <h3>Not in the browser</h3>

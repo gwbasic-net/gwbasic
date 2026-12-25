@@ -1,4 +1,5 @@
 import { Engine, pcKey, dosName, CHAR, BREAK, RATE } from './engine.js';
+import { download, isZip, unzip } from './web.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (text) => ($('status').textContent = text);
@@ -88,8 +89,8 @@ function fileRow([name, data]) {
     row.append(b);
   };
   if (/\.BAS$/.test(name)) {
-    button('Run', () => type(`RUN"${name}"\r`));
-    button('Load', () => type(`LOAD"${name}"\r`));
+    button('Run', () => type(`${there(name)}RUN"${name}"\r`));
+    button('Load', () => type(`${there(name)}LOAD"${name}"\r`));
   }
   button('Download', () => {
     const a = document.createElement('a');
@@ -104,6 +105,51 @@ function fileRow([name, data]) {
     engine.x.save();
   });
   return row;
+}
+
+/** Goes to a program's folder: the files it opens are there. */
+const there = (name) => `CHDIR"${name.slice(0, name.lastIndexOf('\\')) || '\\'}":`;
+
+/** Puts what was in a ZIP file into a folder of its own, where the programs find their files. One file alone needs none. */
+function putFolder(zipName, found) {
+  const put = (name, data, kind) => {
+    if (!engine.put(name, data, kind)) throw new Error(`${zipName} does not fit on drive C:.`);
+  };
+  if (found.length === 1) {
+    const name = '\\' + freeName(found[0][0].at(-1), found[0][1], true);
+    put(name, found[0][1], 0);
+    return [name];
+  }
+  const stem = dosName(zipName.replace(/\.[^.]*$/, '').replace(/\./g, ''));
+  const files = new Map();
+  for (const [names, data] of found) {
+    const at = names.map(dosName);
+    const last = at.pop();
+    for (let n = 0; ; n++) {
+      const [a, b] = last.split('.');
+      const name = [...at, n ? `${a.slice(0, 7 - String(n).length)}~${n}${b ? '.' + b : ''}` : last].join('\\');
+      if (files.has(name)) continue;
+      files.set(name, data);
+      break;
+    }
+  }
+  // The same ZIP file again goes where it is, if nothing there was changed.
+  const free = (dir) => [...disk].every(([n, old]) => {
+    if (n === dir) return old === null;
+    const data = n.startsWith(dir + '\\') && old && files.get(n.slice(dir.length + 1));
+    return !data || latin(old) === latin(data);
+  });
+  let dir = '\\' + stem;
+  for (let n = 1; !free(dir); n++) dir = `\\${stem.slice(0, 7 - String(n).length)}~${n}`;
+  put(dir, new Uint8Array(), 1);
+  const names = [];
+  for (const [name, data] of files) {
+    const at = name.split('\\').slice(0, -1);
+    at.forEach((_, i) => put([dir, ...at.slice(0, i + 1)].join('\\'), new Uint8Array(), 1));
+    put(`${dir}\\${name}`, data, 0);
+    names.push(`${dir}\\${name}`);
+  }
+  return names;
 }
 
 /** A name that is not taken by another file, if the file's own had to be cut or it must `never` take another's place. */
@@ -121,21 +167,44 @@ function freeName(file, data, never = false) {
   }
 }
 
-async function add(files) {
+/** Puts files on drive C:, and what is in ZIP files. Those from the web `never` take another's place. */
+async function add(files, never = false) {
   const names = [];
-  for (const f of files) {
-    const data = new Uint8Array(await f.arrayBuffer());
-    const name = freeName(f.name, data);
-    if (!engine.put('\\' + name, data, 0)) {
-      status(`${f.name} does not fit on drive C:.`);
-      return;
+  let left = 0;
+  try {
+    for (const f of files) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      if (isZip(data)) {
+        const zip = await unzip(data);
+        left += zip.left;
+        names.push(...putFolder(f.name, zip.found));
+        engine.x.save();
+        continue;
+      }
+      const name = '\\' + freeName(f.name, data, never);
+      if (!engine.put(name, data, 0)) throw new Error(`${f.name} does not fit on drive C:.`);
+      engine.x.save();
+      names.push(name);
     }
+  } finally {
     engine.x.save();
-    names.push(name);
+    if (names.length) {
+      showFiles(true);
+      const some = names.length > 8 ? `${names.length} files` : names.map((n) => n.slice(1)).join(', ');
+      status(`Added ${some}.${left ? ` ${left} could not be unpacked.` : ''}`);
+    }
   }
-  if (!names.length) return;
-  showFiles(true);
-  status(`Added ${names.join(', ')}.`);
+  return names;
+}
+const addHere = (files) => add(files).catch((e) => status(e.message));
+
+/** Gets a program from the web, and shows it. It is for the reader to RUN it: programs can delete files. */
+async function openWeb(address) {
+  const names = await add([await download(address)], true);
+  const programs = names.filter((n) => /\.BAS$/.test(n));
+  if (programs.length !== 1) return;
+  type(`${there(programs[0])}LOAD"${programs[0]}"\rLIST\r`);
+  status(`${programs[0].slice(1)} is on drive C:. Type RUN to start it.`);
 }
 
 // ---- keys ----
@@ -207,6 +276,17 @@ window.gwbasic = {
     this.type(`RUN"${name}"\r`);
   },
   stop: () => press([BREAK, 0]),
+  /** Gets a program from an address and lists it. Says what is wrong if that does not work, and whether it did. */
+  async open(address) {
+    status('Getting the program...');
+    try {
+      await openWeb(address);
+      return true;
+    } catch (e) {
+      status(e.message);
+      return false;
+    }
+  },
 };
 
 // ---- sound ----
@@ -442,8 +522,32 @@ $('show-files').onclick = () => {
   typing();
 };
 $('add').onclick = () => $('pick').click();
+const web = $('web');
+const [webForm, webSays] = [web.querySelector('form'), web.querySelector('[role=alert]')];
+$('open-web').onclick = () => {
+  webSays.textContent = '';
+  web.showModal();
+};
+webForm.querySelector('[type=button]').onclick = () => web.close();
+web.onclose = typing;
+webForm.onsubmit = async (e) => {
+  e.preventDefault();
+  const open = webForm.querySelector('button');
+  open.disabled = true;
+  webSays.textContent = 'Getting it...';
+  try {
+    await openWeb(webForm.elements.address.value);
+    webForm.reset();
+    web.close();
+    // The browser has just given the focus to the button.
+    typing();
+  } catch (e) {
+    webSays.textContent = e.message;
+  }
+  open.disabled = false;
+};
 $('pick').onchange = async (e) => {
-  await add([...e.target.files]);
+  await addHere([...e.target.files]);
   e.target.value = '';
 };
 addEventListener('dragover', (e) => {
@@ -454,7 +558,7 @@ addEventListener('dragleave', (e) => e.relatedTarget ?? document.body.classList.
 addEventListener('drop', (e) => {
   e.preventDefault();
   document.body.classList.remove('drop');
-  add([...e.dataTransfer.files]);
+  addHere([...e.dataTransfer.files]);
 });
 
 start();

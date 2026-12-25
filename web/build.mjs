@@ -37,7 +37,7 @@ const parts = {
   LICENSES: readFileSync(join(root, 'NOTICE'), 'utf8') + '\n' + readFileSync(join(root, 'licenses/OFL-1.1.txt'), 'utf8'),
   WASM: readFileSync(wasm).toString('base64'),
   SAMPLES: safe(JSON.stringify(samples)),
-  SCRIPT: safe(read('engine.js') + read('page.js').replace(/^import .*\n/gm, '')),
+  SCRIPT: safe(read('engine.js') + read('web.js') + read('page.js').replace(/^import .*\n/gm, '')),
 };
 parts.LICENSES = parts.LICENSES.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const page = read('index.html').replace(/\{\{(\w+)\}\}/g, (_, name) => parts[name]);
