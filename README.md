@@ -3,6 +3,8 @@
 GW-BASIC for macOS in Rust, ported from Microsoft's published 1983 8086 source and checked
 against the real GW-BASIC 3.23.
 
+Try it in your browser: https://gwbasic.net
+
     cargo build --release
 
     target/release/gwbasic              interactive
@@ -145,3 +147,8 @@ Every program in `tests` is also loaded, listed and saved, and has to give the f
 `tools/oracle/listing.py`).
 
 See `docs/decisions.md` for where the port, the source and 3.23 disagree.
+
+## License
+
+MIT, see [LICENSE](LICENSE). [NOTICE](NOTICE) has the terms of what it is made from: Microsoft's GW-BASIC source, the
+fonts, and the programs used as tests. This is a tribute, not a product of Microsoft, and has no connection with it.
